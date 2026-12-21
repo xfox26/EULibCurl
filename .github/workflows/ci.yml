@@ -65,9 +65,10 @@ jobs:
           threading.Thread(target=srv.serve_forever, daemon=True).start()
           url = f"http://127.0.0.1:{srv.server_address[1]}"
           eui = os.path.join(os.environ["TEU_ROOT"], "bin", "eui")
+          inc = os.path.join(os.environ["TEU_ROOT"], "include")
           for demo in ("demo/ext/eulibcurl/http_quickstart.ex", "demo/ext/eulibcurl/eulibcurl_threads_demo.ex"):
               print(f"--- {demo} ---")
-              subprocess.run([eui, "-batch", demo, url], check=True)
+              subprocess.run([eui, "-batch", "-i", "include", "-i", inc, demo, url], check=True)
           srv.shutdown()
           PY
 
