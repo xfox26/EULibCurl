@@ -225,6 +225,7 @@ def main():
     suites = [
         (os.path.join("tests", "t_eulibcurl.e"), [base_url]),
         (os.path.join("tests", "t_eulibcurl_async.e"), [base_url]),
+        (os.path.join("tests", "t_eulibcurl_threads.e"), [base_url]),
     ]
 
     overall_rc = 0

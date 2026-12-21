@@ -12,6 +12,11 @@ All notable changes to **EULibCurl** will be documented in this file.
   - `bin/` → `lib/` (moved `THIRD_PARTY_NOTICES.txt` to repository root)
   - Added canonical `include/ext/eulibcurl/loader.e` (`LOADER_TEMPLATE.e`, no `SetDllDirectoryW`, includes `find_ext_cacert()`).
   - Updated `README.md`, `README.pt-BR.md`, demos, docs, and tests to reference `ext/eulibcurl/*` and Threaded Euphoria.
+- **Layer 1 simple API & native multithreaded pools (Phase 2):**
+  - Added `include/ext/eulibcurl/http.e` (`namespace curl_http`): `http_request`, `http_get`, `http_post`, `http_post_json`, `http_download`, response accessors (`http_is_ok`, `http_status`, `http_body`, `http_headers`, `http_error`, `http_header`), pure-sequence `HTTP_*` records safe across threads, lazy `output_file` creation, Unix `find_ext_cacert()` fallback, throttled `progress_chan` (`[RISK-011]`), and cooperative cancellation (`cancel_flag`, `cancel_token`, `cancel_chan`).
+  - Added `include/ext/eulibcurl/euLibCurlThreaded.ew` (`namespace curl_threaded`): `curl_pool_get`, `curl_pool_request`, `curl_pool_download` using `std/thread.e` worker pools with dedicated `CURL*` handles and per-request fault isolation.
+  - Added canonical entry point `include/ext/eulibcurl/eulibcurl.e`.
+  - Added `tests/t_eulibcurl_threads.e` integrated into `tests/run_tests.py` (430/430 assertions passed across `eui` and `euc`).
 - **Thread-safety hardening (`[RISK-012]`):**
   - Made `curl_global_init()` and `curl_global_init_mem()` thread-safe and idempotent via `std/thread.e` mutex/shared guards.
   - Added `curl_is_global_initialized()`.

@@ -1,0 +1,179 @@
+-- =============================================================================
+-- euLibCurlThreaded.ew - Native OS-thread HTTP worker pools for Threaded Euphoria
+--
+-- Runs parallel HTTP GET, generic requests, and lazy-created disk downloads
+-- across real 1:1 OS threads via `std/thread.e`, with:
+--   - Dedicated `CURL*` handle per request/worker (never shared across threads).
+--   - Throttled progress streaming via `progress_chan` (`[RISK-011]`).
+--   - Cooperative cancellation via `cancel_flag`, `cancel_token`, or `cancel_chan`.
+--   - Per-request fault isolation (a failed request never crashes the pool).
+-- =============================================================================
+
+namespace curl_threaded
+
+public include ext/eulibcurl/http.e as http
+
+include std/thread.e
+
+function worker_run_request(sequence url, sequence opts)
+    return http:http_request(url, opts)
+end function
+
+function make_pool_error(sequence url, sequence msg)
+    sequence resp = repeat("", http:HTTP_RESP_SIZE)
+    resp[http:HTTP_OK]            = 0
+    resp[http:HTTP_STATUS]        = 0
+    resp[http:HTTP_BODY]          = ""
+    resp[http:HTTP_HEADERS]       = {}
+    resp[http:HTTP_ERROR]         = msg
+    resp[http:HTTP_CURL_CODE]     = curl:CURLE_FAILED_INIT
+    resp[http:HTTP_EFFECTIVE_URL] = url
+    resp[http:HTTP_CONTENT_TYPE]  = ""
+    resp[http:HTTP_BYTES]         = 0
+    resp[http:HTTP_ELAPSED]       = 0
+    return resp
+end function
+
+function run_jobs(sequence jobs, integer max_workers)
+    integer n = length(jobs)
+    if n = 0 then
+        return {}
+    end if
+
+    integer grc = curl:curl_global_init(curl:CURL_GLOBAL_ALL)
+    if grc != curl:CURLE_OK then
+        sequence errs = repeat(0, n)
+        sequence emsg = curl:curl_easy_strerror(grc)
+        for i = 1 to n do
+            errs[i] = make_pool_error(jobs[i][1], emsg)
+        end for
+        return errs
+    end if
+
+    integer workers = max_workers
+    if workers <= 0 then
+        workers = thread_cpu_count()
+        if workers < 1 then
+            workers = 1
+        end if
+    end if
+    if workers > n then
+        workers = n
+    end if
+
+    sequence pool = pool_create(workers)
+    integer rid = routine_id("worker_run_request")
+    sequence futs = repeat(0, n)
+    for i = 1 to n do
+        futs[i] = pool_submit(pool, rid, jobs[i])
+    end for
+
+    sequence results = repeat(0, n)
+    for i = 1 to n do
+        sequence jr = pool_await(futs[i])
+        if jr[1] = JOIN_OK then
+            results[i] = jr[2]
+        else
+            results[i] = make_pool_error(jobs[i][1], jr[2])
+        end if
+    end for
+
+    pool_shutdown(pool)
+    return results
+end function
+
+function ensure_req_id(sequence opts, integer default_id)
+    for i = 1 to length(opts) do
+        if equal(opts[i][1], "req_id") then
+            return opts
+        end if
+    end for
+    return append(opts, {"req_id", default_id})
+end function
+
+--**
+-- Fetch multiple URLs concurrently across up to `max_workers` OS threads.
+-- Results are returned in the exact same order as `urls`.
+--
+-- Parameters:
+-- - `urls`: sequence of URL strings.
+-- - `max_workers`: maximum OS worker threads (`0` uses `thread_cpu_count()`).
+-- - `opts_in`: shared options applied to all requests (e.g. `"timeout"`,
+--   `"progress_chan"`, `"throttle_ms"`, `"cancel_flag"`, `"cancel_token"`,
+--   `"cancel_chan"`, `"headers"`).
+--
+-- Returns:
+-- Sequence of `HTTP_*` response records aligned with `urls`.
+public function curl_pool_get(sequence urls, integer max_workers = 4, object opts_in = {})
+    integer n = length(urls)
+    if n = 0 then
+        return {}
+    end if
+    sequence base = http:http_merge_opts(opts_in, {{"method", "GET"}})
+    sequence jobs = repeat(0, n)
+    for i = 1 to n do
+        jobs[i] = {urls[i], ensure_req_id(base, i)}
+    end for
+    return run_jobs(jobs, max_workers)
+end function
+
+--**
+-- Execute a batch of arbitrary HTTP requests concurrently across OS threads.
+-- Each element of `requests` may be:
+-- - a URL string (`"https://..."`), or
+-- - `{url}`, or
+-- - `{url, item_opts}` (merged over `default_opts`).
+--
+-- Returns:
+-- Sequence of `HTTP_*` response records aligned with `requests`.
+public function curl_pool_request(sequence requests, integer max_workers = 4, object default_opts = {})
+    integer n = length(requests)
+    if n = 0 then
+        return {}
+    end if
+    sequence base = http:http_normalize_opts(default_opts)
+    sequence jobs = repeat(0, n)
+    for i = 1 to n do
+        object item = requests[i]
+        sequence url = ""
+        sequence opts = base
+        if sequence(item) and length(item) > 0 and sequence(item[1]) then
+            url = item[1]
+            if length(item) >= 2 then
+                opts = http:http_merge_opts(base, item[2])
+            end if
+        else
+            url = item
+        end if
+        jobs[i] = {url, ensure_req_id(opts, i)}
+    end for
+    return run_jobs(jobs, max_workers)
+end function
+
+--**
+-- Download multiple URLs to disk concurrently across up to `max_workers` OS
+-- threads, using lazy file creation (zero 0-byte ghost files on pre-data errors).
+-- Each element of `items` must be `{url, out_path}` or `{url, out_path, item_opts}`.
+--
+-- Returns:
+-- Sequence of `HTTP_*` response records aligned with `items`.
+public function curl_pool_download(sequence items, integer max_workers = 4, object opts_in = {})
+    integer n = length(items)
+    if n = 0 then
+        return {}
+    end if
+    sequence base = http:http_normalize_opts(opts_in)
+    sequence jobs = repeat(0, n)
+    for i = 1 to n do
+        sequence item = items[i]
+        sequence url = item[1]
+        sequence out_path = item[2]
+        sequence opts = base
+        if length(item) >= 3 then
+            opts = http:http_merge_opts(base, item[3])
+        end if
+        opts = http:http_merge_opts(opts, {{"method", "GET"}, {"output_file", out_path}})
+        jobs[i] = {url, ensure_req_id(opts, i)}
+    end for
+    return run_jobs(jobs, max_workers)
+end function
