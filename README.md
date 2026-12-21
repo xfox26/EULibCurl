@@ -14,6 +14,7 @@ Official **libcurl** networking extension for **[Threaded Euphoria](https://gith
 
 | Document | Contents |
 |---|---|
+| **[Bundle Docs (`docs/ext/eulibcurl/README.md`)](docs/ext/eulibcurl/README.md)** | Unified Bundle overview, auto-generated [`API.md`](docs/ext/eulibcurl/API.md) (157 routines, 1,240 constants), and [`THREADING.md`](docs/ext/eulibcurl/THREADING.md). |
 | **[Core Library Reference (`docs/API_EULIBCURL.md`)](docs/API_EULIBCURL.md)** | Core wrapper (`euLibCurl.ew`, `namespace curl`), all 96 exports, 5 structured enums (`VI_*`, `EOPT_*`, `HDR_*`, `MMSG_*`, `WS_*`), thread-safe global init/cleanup, and `curl_constants.e` (`namespace curl_const`). |
 | **[Async Sub-Library Reference (`docs/API_ASYNC.md`)](docs/API_ASYNC.md)** | Non-blocking `curl_multi` sub-library (`euLibCurlAsync.ew`, `namespace curl_async`), FIFO concurrency queue (`max_concurrent`), lazy `output_file` creation, callbacks, and cooperative `std/task.e` integration. |
 | **[Demos (`demo/ext/eulibcurl/README.md`)](demo/ext/eulibcurl/README.md)** | Progressive runnable examples. |
@@ -75,6 +76,19 @@ EULibCurl/
    eui demo/ext/eulibcurl/eulibcurl_basic_demo.ex
    ```
    The root `eu.cfg` (`-i include`) and `include/ext/eulibcurl/loader.e` resolve libraries in canonical order: `<eu_root>/lib/` → `$EUDIR/lib/` → `./lib/` → OS standard loader path (without `SetDllDirectoryW`).
+
+### Simple Layer 1 GET (`eulibcurl.e` / `http.e`)
+
+```euphoria
+include ext/eulibcurl/eulibcurl.e
+
+sequence resp = http_get("https://httpbin.org/get")
+if resp[HTTP_OK] then
+    printf(1, "HTTP %d (%d bytes)\n%s\n", {resp[HTTP_STATUS], length(resp[HTTP_BODY]), resp[HTTP_BODY]})
+else
+    printf(1, "Error (%d): %s\n", {resp[HTTP_CURL_CODE], resp[HTTP_ERROR]})
+end if
+```
 
 ### Synchronous GET (`euLibCurl.ew`)
 

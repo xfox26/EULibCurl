@@ -2,10 +2,20 @@
 
 All notable changes to **EULibCurl** will be documented in this file.
 
-## [Unreleased] - Threaded Euphoria Adaptation
+## [0.1.0] - 2026-12-20
 
-### Changed
+### Added & Changed
 - **Target platform updated to Threaded Euphoria (`v4.2.0+`):** backwards compatibility with vanilla OpenEuphoria 4.1 is intentionally dropped.
+- **Unified Bundle documentation (`docs/ext/eulibcurl/`):**
+  - Added `README.md`, `THREADING.md`, and auto-generated `API.md` (157 routines, 1,240 constants across all `.e` and `.ew` modules via `gen_ext_docs.py`).
+- **Portable CA fallback (`find_ext_cacert()`):**
+  - Enabled automatic fallback to `<eu_root>/lib/cacert.pem` on Linux/Unix across `http.e`, `euLibCurl.ew` (`curl_easy_get_file`), and `euLibCurlAsync.ew` when no readable system CA store is configured.
+- **New demos (`demo/ext/eulibcurl/`):**
+  - Added `http_quickstart.ex` (~10-line Layer 1 example) and `eulibcurl_threads_demo.ex` (native OS-thread pool + throttled progress + `cancel_token`).
+- **CI/CD & 6-architecture release automation (`.github/workflows/`):**
+  - Added `ci.yml` running `eui`, `euc`, demos (Linux x64), and `eui.exe` (Windows x64).
+  - Added `release.yml` + `scripts/build_libcurl.sh` building self-contained `libcurl 8.15.0` (HTTP/1.1 + HTTP/2 `nghttp2 1.66.0` + `OpenSSL 3.5.0` + `zlib 1.3.1` + WebSockets) + `cacert.pem` for `linux-x64`, `linux-x86`, `linux-arm64`, `linux-arm`, `windows-x64`, and `windows-x86` with `SHA256SUMS.txt`.
+  - Updated `THIRD_PARTY_NOTICES.txt`.
 - **Reorganized repository layout to `SPEC_BUNDLE.md`:**
   - `include/eulibcurl/` → `include/ext/eulibcurl/`
   - `demo/` → `demo/ext/eulibcurl/` (added English `README.md`)

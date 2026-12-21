@@ -22,6 +22,7 @@ include ext/eulibcurl/loader.e
 include std/convert.e
 include std/dll.e
 include std/error.e
+include std/filesys.e
 include std/machine.e
 include std/map.e
 include std/thread.e
@@ -1805,6 +1806,23 @@ public function curl_easy_get_file(sequence url, sequence proxy = "", sequence f
     elsedef
         if rc = CURLE_OK then
             rc = curl_easy_setopt(curl, CURLOPT_NOSIGNAL, 1)
+        end if
+        if rc = CURLE_OK then
+            sequence vi = curl_version_info()
+            integer has_sys_ca = 0
+            if length(vi) >= VI_CAPATH then
+                if length(vi[VI_CAINFO]) > 0 and file_exists(vi[VI_CAINFO]) then
+                    has_sys_ca = 1
+                elsif length(vi[VI_CAPATH]) > 0 and file_exists(vi[VI_CAPATH]) then
+                    has_sys_ca = 1
+                end if
+            end if
+            if not has_sys_ca then
+                sequence fallback_ca = find_ext_cacert()
+                if length(fallback_ca) > 0 then
+                    rc = curl_easy_setopt(curl, CURLOPT_CAINFO, fallback_ca)
+                end if
+            end if
         end if
     end ifdef
 

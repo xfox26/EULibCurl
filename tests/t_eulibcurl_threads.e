@@ -206,6 +206,21 @@ test_equal("cancel_flag aborted request", 0, r_cancel_flag[HTTP_OK])
 test_equal("cancel_flag CURL_CODE == CURLE_ABORTED_BY_CALLBACK",
     curl:CURLE_ABORTED_BY_CALLBACK, r_cancel_flag[HTTP_CURL_CODE])
 
+-- Cooperative cancel via cancel_chan
+atom cch = chan_create(1)
+function chan_canceller(atom ch)
+    thread_sleep(0.08)
+    chan_close(ch)
+    return 1
+end function
+atom cctid = thread_create(routine_id("chan_canceller"), {cch}, 1)
+sequence r_cancel_chan = http_get(base_url & "/delay?ms=1500", {{"cancel_chan", cch}})
+{} = thread_join(cctid)
+chan_destroy(cch)
+test_equal("cancel_chan aborted request", 0, r_cancel_chan[HTTP_OK])
+test_equal("cancel_chan CURL_CODE == CURLE_ABORTED_BY_CALLBACK",
+    curl:CURLE_ABORTED_BY_CALLBACK, r_cancel_chan[HTTP_CURL_CODE])
+
 -- Empty pool edge cases
 test_equal("curl_pool_get({}) == {}", {}, curl_pool_get({}))
 test_equal("curl_pool_request({}) == {}", {}, curl_pool_request({}))

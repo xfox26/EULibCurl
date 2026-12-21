@@ -17,7 +17,9 @@ namespace curl_async
 
 public include ext/eulibcurl/euLibCurl.ew as curl
 
+include ext/eulibcurl/loader.e
 include std/error.e
+include std/filesys.e
 include std/io.e
 include std/machine.e
 include std/map.e
@@ -1026,11 +1028,27 @@ function start_pending_request(sequence req)
     if rc = curl:CURLE_OK and length(ca_path) > 0 then
         rc = curl:curl_easy_setopt(eh, curl:CURLOPT_CAPATH, ca_path)
     end if
-    ifdef WINDOWS then
-        if rc = curl:CURLE_OK and ssl_verify and length(ca_info) = 0 and length(ca_path) = 0 then
+    if rc = curl:CURLE_OK and ssl_verify and length(ca_info) = 0 and length(ca_path) = 0 then
+        ifdef WINDOWS then
             rc = curl:curl_easy_setopt(eh, curl:CURLOPT_SSL_OPTIONS, curl:CURLSSLOPT_NATIVE_CA)
-        end if
-    end ifdef
+        elsedef
+            sequence vi = curl:curl_version_info()
+            integer has_sys_ca = 0
+            if length(vi) >= curl:VI_CAPATH then
+                if length(vi[curl:VI_CAINFO]) > 0 and file_exists(vi[curl:VI_CAINFO]) then
+                    has_sys_ca = 1
+                elsif length(vi[curl:VI_CAPATH]) > 0 and file_exists(vi[curl:VI_CAPATH]) then
+                    has_sys_ca = 1
+                end if
+            end if
+            if not has_sys_ca then
+                sequence fallback_ca = find_ext_cacert()
+                if length(fallback_ca) > 0 then
+                    rc = curl:curl_easy_setopt(eh, curl:CURLOPT_CAINFO, fallback_ca)
+                end if
+            end if
+        end ifdef
+    end if
 
     -- HTTP method and request body / multipart
     object form_opt = kv_get(opts, "form", {})
@@ -1597,7 +1615,7 @@ public function curl_async_cancel(integer req_id)
     if req[REQ_STATUS] = ASYNC_STATUS_PENDING then
         integer qpos = find(req_id, pending_queue)
         if qpos > 0 then
-            pending_queue = remove(pending_queue, qpos)
+            pending_queue = eu:remove(pending_queue, qpos)
         end if
         req[REQ_CANCEL_FLAG] = 1
         req[REQ_ABORT_FLAG]  = 1

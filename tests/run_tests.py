@@ -158,12 +158,15 @@ def parse_summary(log_path):
     return int(m.group(1)), int(m.group(2)), int(m.group(3))
 
 
-def run_suite_eui(eui, repo_root, test_file, extra, log_path):
+def run_suite_eui(eui, repo_root, test_file, extra, log_path, eudir=None):
     if os.path.exists(log_path):
         os.remove(log_path)
     cmd = [eui]
     if eui.lower().endswith(".exe"):
         cmd.append("-batch")
+    cmd += ["-i", "include"]
+    if eudir:
+        cmd += ["-i", os.path.join(eudir, "include")]
     cmd += [test_file, "-log"] + extra
     print(f"\n==> [eui] Running {test_file} ...")
     res = subprocess.run(cmd, cwd=repo_root, stdin=subprocess.DEVNULL, capture_output=True, text=True)
@@ -236,7 +239,7 @@ def main():
     for mode in modes:
         for test_file, extra in suites:
             if mode == "eui":
-                res, summary = run_suite_eui(eui, repo_root, test_file, extra, log_path)
+                res, summary = run_suite_eui(eui, repo_root, test_file, extra, log_path, eudir=args.eudir)
             else:
                 res, summary = run_suite_euc(
                     euc, repo_root, test_file, extra, log_path,

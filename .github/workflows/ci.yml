@@ -1,0 +1,94 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  TEU_TAG: v4.2.0-threaded.3
+  TEU_LINUX_X64_ASSET: threaded-euphoria-4.2.0-linux-x64-bbbd19a.tar.gz
+  TEU_WIN_X64_ASSET: threaded-euphoria-4.2.0-windows-x64-bbbd19a.zip
+
+jobs:
+  linux-x64:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gcc libc6-dev libcurl4t64 python3
+
+      - name: Download Threaded Euphoria (Linux x64)
+        run: |
+          mkdir -p /tmp/teu
+          curl -fsSL "https://github.com/xfox26/threaded_euphoria/releases/download/${TEU_TAG}/${TEU_LINUX_X64_ASSET}" \
+            -o /tmp/teu.tar.gz
+          tar -xzf /tmp/teu.tar.gz -C /tmp/teu
+          EUI_PATH=$(find /tmp/teu -type f -name eui | head -n1)
+          EUA_PATH=$(find /tmp/teu -type f -name eu.a | head -n1)
+          TEU_ROOT=$(dirname "$(dirname "$EUI_PATH")")
+          echo "TEU_ROOT=$TEU_ROOT" >> "$GITHUB_ENV"
+          echo "TEU_EUA=$EUA_PATH" >> "$GITHUB_ENV"
+          echo "Found Threaded Euphoria at $TEU_ROOT (eu.a: $EUA_PATH)"
+
+      - name: Run full test suite (eui & euc)
+        run: |
+          python3 tests/run_tests.py --mode both \
+            --eui "$TEU_ROOT/bin/eui" \
+            --euc "$TEU_ROOT/bin/euc" \
+            --eudir "$TEU_ROOT" \
+            --lib "$TEU_EUA" \
+            --extra-cflags=-std=gnu17
+
+      - name: Smoke-test Layer 1 & threaded demos against local server
+        run: |
+          python3 - <<'PY'
+          import http.server, subprocess, threading, os
+
+          class H(http.server.BaseHTTPRequestHandler):
+              def log_message(self, *a): pass
+              def do_GET(self):
+                  body = b"B" * 16384 if self.path == "/file" else b'{"ok":true}'
+                  self.send_response(200)
+                  self.send_header("Content-Length", str(len(body)))
+                  self.end_headers()
+                  self.wfile.write(body)
+
+          srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H)
+          threading.Thread(target=srv.serve_forever, daemon=True).start()
+          url = f"http://127.0.0.1:{srv.server_address[1]}"
+          eui = os.path.join(os.environ["TEU_ROOT"], "bin", "eui")
+          for demo in ("demo/ext/eulibcurl/http_quickstart.ex", "demo/ext/eulibcurl/eulibcurl_threads_demo.ex"):
+              print(f"--- {demo} ---")
+              subprocess.run([eui, "-batch", demo, url], check=True)
+          srv.shutdown()
+          PY
+
+  windows-x64:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download Threaded Euphoria (Windows x64)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path "$env:RUNNER_TEMP\teu" | Out-Null
+          $zip = "$env:RUNNER_TEMP\teu.zip"
+          Invoke-WebRequest -Uri "https://github.com/xfox26/threaded_euphoria/releases/download/$env:TEU_TAG/$env:TEU_WIN_X64_ASSET" -OutFile $zip
+          Expand-Archive -Path $zip -DestinationPath "$env:RUNNER_TEMP\teu" -Force
+          $eui = Get-ChildItem -Path "$env:RUNNER_TEMP\teu" -Recurse -Filter "eui.exe" | Select-Object -First 1
+          $teuRoot = Split-Path (Split-Path $eui.FullName -Parent) -Parent
+          "TEU_ROOT=$teuRoot" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          Write-Host "Found Threaded Euphoria at $teuRoot"
+
+      - name: Run full test suite (Windows x64 eui.exe)
+        shell: bash
+        run: |
+          python tests/run_tests.py --mode eui --eui "$TEU_ROOT/bin/eui.exe" --eudir "$TEU_ROOT"
