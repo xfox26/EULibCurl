@@ -16,6 +16,9 @@ set -euo pipefail
 PLATFORM="${1:?Usage: $0 <platform> [work_dir] [out_dir]}"
 WORK_DIR="${2:-$(pwd)/build/${PLATFORM}}"
 OUT_DIR="${3:-$(pwd)/dist-lib/${PLATFORM}}"
+mkdir -p "$WORK_DIR" "$OUT_DIR"
+WORK_DIR="$(cd "$WORK_DIR" && pwd)"
+OUT_DIR="$(cd "$OUT_DIR" && pwd)"
 
 ZLIB_VER="1.3.1"
 NGHTTP2_VER="1.66.0"
