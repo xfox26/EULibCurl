@@ -2,14 +2,14 @@
 -- eulibcurl_task_demo.ex - Cooperative multitasking demo with std/task.e
 --
 -- Usage:
---   eui demo\eulibcurl_task_demo.ex [URL]
+--   eui demo/ext/eulibcurl/eulibcurl_task_demo.ex [URL]
 --   (Defaults to https://httpbin.org/bytes/16384 when no argument is provided)
 -- =============================================================================
 
 include std/cmdline.e
 include std/os.e
 include std/task.e
-include eulibcurl/euLibCurlAsync.ew as async
+include ext/eulibcurl/euLibCurlAsync.ew as async
 
 sequence args = command_line()
 sequence target_url = "https://httpbin.org/bytes/16384"

@@ -1,8 +1,8 @@
 -- =============================================================================
--- t_eulibcurl.e - Unit and integration tests for euLibCurl (libcurl 8.15.0)
+-- t_eulibcurl.e - Unit and integration tests for EULibCurl (Threaded Euphoria)
 --
 -- Usage:
---   eui tests\t_eulibcurl.e [LOCAL_BASE_URL]
+--   eui tests/t_eulibcurl.e [LOCAL_BASE_URL]
 -- =============================================================================
 
 include std/cmdline.e
@@ -10,8 +10,9 @@ include std/filesys.e
 include std/io.e
 include std/machine.e
 include std/search.e
+include std/thread.e
 include std/unittest.e
-include eulibcurl/euLibCurl.ew as curl
+include ext/eulibcurl/euLibCurl.ew as curl
 
 sequence args = command_line()
 sequence base_url = ""
@@ -28,13 +29,16 @@ end if
 -- 1. DLL export coverage and metadata
 test_equal("curl_linked_count() == 96", 96, curl:curl_linked_count())
 test_true("curl_dll_handle() != 0", curl:curl_dll_handle() != 0)
-test_true("curl_version() starts with libcurl/8.15.0", match("libcurl/8.15.0", curl:curl_version()) = 1)
+test_true("curl_version() starts with libcurl/8.", match("libcurl/8.", curl:curl_version()) = 1)
 
-test_equal("curl_global_init()", curl:CURLE_OK, curl:curl_global_init(curl:CURL_GLOBAL_DEFAULT))
+test_equal("curl_is_global_initialized() == 0 before init", 0, curl:curl_is_global_initialized())
+test_equal("curl_global_init()", curl:CURLE_OK, curl:curl_global_init(curl:CURL_GLOBAL_ALL))
+test_equal("curl_is_global_initialized() == 1 after init", 1, curl:curl_is_global_initialized())
+test_equal("curl_global_init() idempotent", curl:CURLE_OK, curl:curl_global_init(curl:CURL_GLOBAL_ALL))
 
 sequence vi = curl:curl_version_info()
 test_equal("version_info age == CURLVERSION_NOW (11)", curl:CURLVERSION_NOW, vi[curl:VI_AGE])
-test_equal("version_info version == 8.15.0", "8.15.0", vi[curl:VI_VERSION])
+test_true("version_info version starts with 8.", match("8.", vi[curl:VI_VERSION]) = 1)
 test_true("ASYNCHDNS enabled", and_bits(vi[curl:VI_FEATURES], curl:CURL_VERSION_ASYNCHDNS) != 0)
 test_true("SSL enabled", and_bits(vi[curl:VI_FEATURES], curl:CURL_VERSION_SSL) != 0)
 test_true("HTTP2 enabled", and_bits(vi[curl:VI_FEATURES], curl:CURL_VERSION_HTTP2) != 0)
@@ -181,5 +185,61 @@ if length(base_url) > 0 then
     end if
 end if
 
+-- 11. Thread-safety guards (Phase 1 / RISK-012)
+function worker_init_and_cleanup(sequence url)
+    integer irc = curl:curl_global_init(curl:CURL_GLOBAL_ALL)
+    -- Worker calling curl_global_cleanup() MUST be ignored!
+    curl:curl_global_cleanup()
+    integer still_init = curl:curl_is_global_initialized()
+
+    integer req_ok = 1
+    if length(url) > 0 then
+        atom weh = curl:curl_easy_init()
+        if weh = 0 then
+            return {irc, still_init, 0}
+        end if
+        integer rc = curl:curl_easy_setopt(weh, curl:CURLOPT_URL, url)
+        ifdef not WINDOWS then
+            if rc = curl:CURLE_OK then
+                rc = curl:curl_easy_setopt(weh, curl:CURLOPT_NOSIGNAL, 1)
+            end if
+        end ifdef
+        if rc = curl:CURLE_OK then
+            rc = curl:curl_easy_setopt(weh, curl:CURLOPT_POSTFIELDS, "from-worker")
+        end if
+        if rc = curl:CURLE_OK then
+            sequence wres = curl:curl_easy_perform_ex(weh)
+            if wres[1] != curl:CURLE_OK or match("from-worker", wres[2]) = 0 then
+                req_ok = 0
+            end if
+        else
+            req_ok = 0
+        end if
+        curl:curl_easy_cleanup(weh)
+    end if
+    return {irc, still_init, req_ok}
+end function
+
+sequence target_worker_url = ""
+if length(base_url) > 0 then
+    target_worker_url = base_url & "/echo"
+end if
+
+sequence wtids = {}
+for wi = 1 to 4 do
+    wtids = append(wtids, thread_create(routine_id("worker_init_and_cleanup"), {target_worker_url}, 1))
+end for
+
+integer workers_ok = 1
+for wi = 1 to length(wtids) do
+    sequence jr = thread_join(wtids[wi])
+    if jr[1] != JOIN_OK or not equal(jr[2], {curl:CURLE_OK, 1, 1}) then
+        workers_ok = 0
+    end if
+end for
+test_equal("4 workers: init idempotent, cleanup ignored, isolated POST ok", 1, workers_ok)
+test_equal("global still initialized after worker cleanups", 1, curl:curl_is_global_initialized())
+
 curl:curl_global_cleanup()
+test_equal("main thread curl_global_cleanup() resets flag", 0, curl:curl_is_global_initialized())
 test_report()

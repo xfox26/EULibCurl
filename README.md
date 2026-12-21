@@ -1,8 +1,12 @@
 > 🌐 **English** | [Português (BR)](README.pt-BR.md)
 
-# euLibCurl & euLibCurlAsync — libcurl 8.15.0 for OpenEuphoria 4.1+
+# EULibCurl — libcurl for Threaded Euphoria
 
-Complete networking library (**HTTP/1.1, HTTP/2, HTTP/3, HTTPS, WebSockets, FTP/FTPS, SFTP, SMTP, IMAP, POP3, MIME, and URL API**) for **OpenEuphoria 4.1+** (32-bit and 64-bit), powered by official **libcurl 8.15.0_5** builds (`LibreSSL/4.1.0`, `zlib-ng`, `brotli`, `zstd`, `nghttp2`, `ngtcp2`, `nghttp3`, `libssh2`, `WinIDN`, `ASYNCHDNS`).
+Official **libcurl** networking extension for **[Threaded Euphoria](https://github.com/xfox26/threaded_euphoria)** (32-bit and 64-bit, Linux and Windows), built for native 1:1 OS multithreading with zero-config bundle loading.
+
+- **Targets:** `linux-x64`, `linux-x86`, `linux-arm64`, `linux-arm`, `windows-x64`, `windows-x86`
+- **v1 Bundle Scope:** HTTP/1.1, HTTP/2, TLS (OpenSSL 3.x), zlib, and `cacert.pem` (HTTP/3 deferred to v1.1+)
+- **Coverage:** 100% of all 96 `libcurl` C exports (107+ public routines + `curl_constants.e` + non-blocking `curl_multi` async sub-library)
 
 ---
 
@@ -10,71 +14,72 @@ Complete networking library (**HTTP/1.1, HTTP/2, HTTP/3, HTTPS, WebSockets, FTP/
 
 | Document | Contents |
 |---|---|
-| **[Core Library Reference (`docs/API_EULIBCURL.md`)](docs/API_EULIBCURL.md)** | All **107 public routines** (100% of all 96 DLL exports + helpers), all **5 structured enums** (`VI_*`, `EOPT_*`, `HDR_*`, `MMSG_*`, `WS_*`), per-handle memory management, `LONG` / `POINTER` / `OFF_T` / `BLOB` dispatch, and the **1,127 constants** in `curl_constants.e` (`namespace curl_const`). |
-| **[Async Sub-Library Reference (`docs/API_ASYNC.md`)](docs/API_ASYNC.md)** | All **40 public routines**, all **4 public enums** (`ASYNC_STATUS_*`, `INFO_*`, `PROG_*`, `RESP_*`), real **FIFO concurrency queue (`max_concurrent`)**, on-demand `output_file` creation, all **31 request options** (`opts`), callback signatures, state machine, and practical recipes (`loop`, GUI timers, batch downloads, `std/task.e`). |
+| **[Core Library Reference (`docs/API_EULIBCURL.md`)](docs/API_EULIBCURL.md)** | Core wrapper (`euLibCurl.ew`, `namespace curl`), all 96 exports, 5 structured enums (`VI_*`, `EOPT_*`, `HDR_*`, `MMSG_*`, `WS_*`), thread-safe global init/cleanup, and `curl_constants.e` (`namespace curl_const`). |
+| **[Async Sub-Library Reference (`docs/API_ASYNC.md`)](docs/API_ASYNC.md)** | Non-blocking `curl_multi` sub-library (`euLibCurlAsync.ew`, `namespace curl_async`), FIFO concurrency queue (`max_concurrent`), lazy `output_file` creation, callbacks, and cooperative `std/task.e` integration. |
+| **[Demos (`demo/ext/eulibcurl/README.md`)](demo/ext/eulibcurl/README.md)** | Progressive runnable examples. |
 
 ---
 
 ## Repository Layout
 
+Follows the official Threaded Euphoria Bundle layout (`SPEC_BUNDLE.md`):
+
 ```text
-euLibCurl/
-├── eu.cfg                        # -i include (runs directly from a fresh clone)
-├── LICENSE                       # MIT License
+EULibCurl/
+├── eu.cfg                          # -i include (runs directly from a fresh clone)
+├── LICENSE                         # MIT License
+├── THIRD_PARTY_NOTICES.txt         # Licenses & SHA-256 checksums
 ├── CHANGELOG.md
-├── README.md                     # English guide (default)
-├── README.pt-BR.md               # Portuguese (BR) guide
-├── bin/
-│   ├── libcurl-x32.dll           # Official libcurl 8.15.0_5 Win32 DLL
-│   ├── libcurl-x64.dll           # Official libcurl 8.15.0_5 Win64 DLL
-│   └── THIRD_PARTY_NOTICES.txt   # Licenses & SHA-256 checksums
+├── README.md                       # English guide (default)
+├── README.pt-BR.md                 # Portuguese (BR) guide
+├── lib/
+│   ├── libcurl-x32.dll             # Prebuilt Win32 DLL (temporary until Phase 5 releases)
+│   └── libcurl-x64.dll             # Prebuilt Win64 DLL (temporary until Phase 5 releases)
 ├── include/
-│   └── eulibcurl/
-│       ├── curl_constants.e      # namespace curl_const — 1,127 libcurl 8.15.0 constants
-│       ├── euLibCurl.ew          # namespace curl       — 107 routines (96/96 DLL exports)
-│       └── euLibCurlAsync.ew     # namespace curl_async — 40 routines (non-blocking curl_multi)
-├── docs/
-│   ├── API_EULIBCURL.md          # Complete core API reference (EN)
-│   ├── API_ASYNC.md              # Complete async API reference (EN)
-│   └── pt-BR/
-│       ├── API_EULIBCURL.md      # Complete core API reference (PT-BR)
-│       └── API_ASYNC.md          # Complete async API reference (PT-BR)
+│   └── ext/
+│       └── eulibcurl/
+│           ├── loader.e            # Canonical zero-config loader + find_ext_cacert()
+│           ├── curl_constants.e    # namespace curl_const — 1,127 libcurl constants
+│           ├── euLibCurl.ew        # namespace curl       — 96/96 exports, thread-safe init
+│           └── euLibCurlAsync.ew   # namespace curl_async — non-blocking curl_multi
 ├── demo/
-│   ├── eulibcurl_basic_demo.ex
-│   ├── eulibcurl_async_demo.ex
-│   ├── eulibcurl_queue_demo.ex
-│   └── eulibcurl_task_demo.ex
+│   └── ext/
+│       └── eulibcurl/
+│           ├── README.md           # Demo index (EN)
+│           ├── eulibcurl_basic_demo.ex
+│           ├── eulibcurl_async_demo.ex
+│           ├── eulibcurl_queue_demo.ex
+│           └── eulibcurl_task_demo.ex
+├── docs/
+│   ├── API_EULIBCURL.md            # Core API reference (EN)
+│   ├── API_ASYNC.md                # Async API reference (EN)
+│   ├── ext/eulibcurl/              # Unified Bundle documentation (Phase 2–5)
+│   └── pt-BR/
+│       ├── API_EULIBCURL.md        # Core API reference (PT-BR)
+│       └── API_ASYNC.md            # Async API reference (PT-BR)
 └── tests/
-    ├── run_tests.py              # Self-contained local HTTP test server & runner
+    ├── run_tests.py                # Self-contained local HTTP test server & runner (eui/euc)
     ├── t_eulibcurl.e
     └── t_eulibcurl_async.e
 ```
 
 ---
 
-## Requirements & Installation
+## Requirements & Quick Start
 
-1. **OpenEuphoria 4.1+** (32-bit or 64-bit).
+1. **Threaded Euphoria** (`v4.2.0+`, 32-bit or 64-bit).
 2. **Run directly from a clone:**
-   ```powershell
+   ```bash
    git clone https://github.com/xfox26/EULibCurl.git
    cd EULibCurl
-   eui demo\eulibcurl_basic_demo.ex
+   eui demo/ext/eulibcurl/eulibcurl_basic_demo.ex
    ```
-   The included `eu.cfg` (`-i include`) and automatic `bin/` DLL lookup let all demos and tests run immediately without modifying your global OpenEuphoria installation.
-3. **Install globally into OpenEuphoria (optional):**
-   - Copy `include/eulibcurl/` into `C:\Euphoria\include\eulibcurl\`.
-   - Copy `bin/libcurl-x32.dll` and `bin/libcurl-x64.dll` into `C:\Euphoria\bin\` (or your app directory / `PATH`).
-   - On Linux/Unix, `euLibCurl.ew` automatically loads `libcurl.so.4` / `libcurl.so`.
+   The root `eu.cfg` (`-i include`) and `include/ext/eulibcurl/loader.e` resolve libraries in canonical order: `<eu_root>/lib/` → `$EUDIR/lib/` → `./lib/` → OS standard loader path (without `SetDllDirectoryW`).
 
----
-
-## Quick Start
-
-### Example 1 — Simple Synchronous GET (`euLibCurl.ew`)
+### Synchronous GET (`euLibCurl.ew`)
 
 ```euphoria
-include eulibcurl/euLibCurl.ew as curl
+include ext/eulibcurl/euLibCurl.ew as curl
 
 sequence res = curl:curl_easy_get_file("https://httpbin.org/get")
 if res[1] = curl:CURLE_OK then
@@ -84,98 +89,45 @@ else
 end if
 ```
 
-### Example 2 — Non-Blocking Async Downloads & POST (`euLibCurlAsync.ew`)
+### Non-Blocking Async Requests (`euLibCurlAsync.ew`)
 
 ```euphoria
 include std/os.e
-include eulibcurl/euLibCurlAsync.ew as async
+include ext/eulibcurl/euLibCurlAsync.ew as async
 
 integer id1 = async:curl_async_get("https://httpbin.org/delay/2")
 integer id2 = async:curl_async_download("https://httpbin.org/bytes/65536", "output.bin")
 
-integer ticks = 0
 while async:curl_async_is_running(id1) or async:curl_async_is_running(id2) do
-    ticks += 1
-    sequence p2 = async:curl_async_progress(id2, 0)
-    printf(1, "\rTick=%d | DL #2: %d/%d bytes (%.1f%%)   ", {
-        ticks, p2[async:PROG_DL_NOW], p2[async:PROG_DL_TOTAL], p2[async:PROG_DL_PERCENT]
-    })
     sleep(0.02)
 end while
-puts(1, "\n")
 
 async:curl_async_release(id1)
 async:curl_async_release(id2)
 async:curl_async_shutdown()
 ```
 
-### Example 3 — Batch Downloads with FIFO Concurrency Queue (`max_concurrent`)
+---
 
-```euphoria
-include eulibcurl/euLibCurlAsync.ew as async
+## Thread-Safety Contract
 
-procedure on_done(integer req_id, integer final_status)
-    sequence info = async:curl_async_info(req_id, 0)
-    printf(1, "Req #%d -> %s (HTTP %d, %d bytes)\n", {
-        req_id, async:curl_async_status_name(final_status),
-        info[async:INFO_HTTP_CODE], info[async:INFO_DL_NOW]
-    })
-    async:curl_async_release(req_id)
-end procedure
-
--- Run at most 4 downloads concurrently; remaining items stay queued in ASYNC_STATUS_PENDING
-async:curl_async_init(0, 0, 4)
-
-for i = 1 to 100 do
-    async:curl_async_download(
-        sprintf("https://httpbin.org/bytes/4096?item=%d", {i}),
-        sprintf("item_%03d.bin", {i}),
-        {{"timeout", 30}, {"on_complete", routine_id("on_done")}}
-    )
-end for
-
-while async:curl_async_active_count(0) > 0 do
-    async:curl_async_wait_step(25)
-end while
-
-async:curl_async_shutdown()
-```
+- `curl_global_init()` is **thread-safe and idempotent** (protected by a process-global mutex via `std/thread.e`).
+- `curl_global_cleanup()` executes **only** on the owning main thread; calls from worker threads are safely ignored.
+- `curl_async_shutdown()` cleans up its `curl_multi` handle and requests without calling `curl_global_cleanup()`.
+- `CURLOPT_NOSIGNAL = 1` is enabled by default on Linux/Unix in high-level and async routines (`curl_easy_get_file()` and `euLibCurlAsync.ew`).
+- Individual `CURL*` easy handles and `CURLM*` multi handles **must not** be shared concurrently across OS threads.
+- Always create C callbacks using **`curl:curl_callback(routine_id(...))`** so Windows x86/x64 `cdecl` uses `{'+', rid}`.
 
 ---
 
-## Key Highlights & Best Practices
+## Automated Tests
 
-1. **Windows HTTPS (`CURLSSLOPT_NATIVE_CA`):**
-   - `euLibCurlAsync.ew` and `curl_easy_get_file()` automatically enable `CURLSSLOPT_NATIVE_CA` on Windows when `ssl_verify = 1` and no custom `ca_info`/`ca_path` is provided, validating certificates against the Windows trust store.
-2. **Windows `cdecl` Callbacks:**
-   - Always create libcurl callback pointers with **`curl:curl_callback(routine_id(...))`** (which uses `call_back({'+', rid})` on Windows).
-3. **On-Demand `output_file` Creation:**
-   - In `euLibCurlAsync.ew`, output files are opened lazily when the first data chunk arrives (or created empty if the server returns `CURLE_OK` with 0 bytes, excluding `HEAD`). Pre-data errors (bad URL, DNS, timeout, TLS, cancellation) never create 0-byte ghost files.
-4. **Releasing Completed Requests:**
-   - Call `curl_async_release(req_id)` after reading response data (or inside `on_complete` for large batches) to free response buffers promptly.
-
----
-
-## Demos & Automated Tests
-
-Run the full offline test suite (starts a local Python `ThreadingHTTPServer`, zero external dependencies):
-
-```powershell
-python tests/run_tests.py
+```bash
+python3 tests/run_tests.py --mode both --eui /path/to/eui --euc /path/to/euc
 ```
-
-| File | Description |
-|---|---|
-| [`demo/eulibcurl_basic_demo.ex`](demo/eulibcurl_basic_demo.ex) | Inspects `curl_version_info()`, `curl_url*`, synchronous GET with `curl_slist`, `curl_easy_getinfo()`, and `curl_easy_nextheader()`. |
-| [`demo/eulibcurl_async_demo.ex`](demo/eulibcurl_async_demo.ex) | Parallel GET, JSON POST, and disk download with a real-time progress bar without blocking the main loop. |
-| [`demo/eulibcurl_queue_demo.ex`](demo/eulibcurl_queue_demo.ex) | Batch download of 100 files using the FIFO queue (`max_concurrent = 4`), printing each item's status as it finishes. |
-| [`demo/eulibcurl_task_demo.ex`](demo/eulibcurl_task_demo.ex) | Cooperative multitasking using `curl_async_start_task()` and `std/task.e`. |
-| [`tests/run_tests.py`](tests/run_tests.py) | Self-contained local HTTP test server and runner. |
-| [`tests/t_eulibcurl.e`](tests/t_eulibcurl.e) | Core wrapper unit & HTTP integration suite (`77/77` assertions). |
-| [`tests/t_eulibcurl_async.e`](tests/t_eulibcurl_async.e) | Async sub-library integration suite (`98/98` assertions). |
 
 ---
 
 ## License
 
-MIT License — see [LICENSE](LICENSE) and [bin/THIRD_PARTY_NOTICES.txt](bin/THIRD_PARTY_NOTICES.txt).
+MIT License — see [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt).

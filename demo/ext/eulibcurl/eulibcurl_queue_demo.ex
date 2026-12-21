@@ -5,12 +5,13 @@
 -- and prints the final status of each operation as soon as it finishes.
 --
 -- Usage:
---   eui demo\eulibcurl_queue_demo.ex [BASE_URL]
+--   eui demo/ext/eulibcurl/eulibcurl_queue_demo.ex [BASE_URL]
 --   (Defaults to https://httpbin.org when no argument is provided)
 -- =============================================================================
 
 include std/filesys.e
-include eulibcurl/euLibCurlAsync.ew as async
+include std/os.e
+include ext/eulibcurl/euLibCurlAsync.ew as async
 
 constant
     TOTAL_DOWNLOADS = 100,
@@ -68,7 +69,7 @@ procedure on_download_complete(integer req_id, integer final_status)
 end procedure
 
 -- Create temporary directory for downloaded files
-sequence out_dir = current_dir() & "\\eulibcurl_queue_tmp"
+sequence out_dir = current_dir() & SLASH & "eulibcurl_queue_tmp"
 if not file_exists(out_dir) then
     create_directory(out_dir)
 end if
@@ -86,7 +87,7 @@ integer cb_done = routine_id("on_download_complete")
 
 for i = 1 to TOTAL_DOWNLOADS do
     sequence url = sprintf("%s/bytes/4096?item=%d", {base_url, i})
-    sequence dst = sprintf("%s\\item_%03d.bin", {out_dir, i})
+    sequence dst = sprintf("%s%sitem_%03d.bin", {out_dir, SLASH, i})
     async:curl_async_download(url, dst, {
         {"timeout", 30},
         {"user_data", i},

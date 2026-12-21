@@ -2,7 +2,7 @@
 -- t_eulibcurl_async.e - Integration tests for euLibCurlAsync.ew
 --
 -- Usage:
---   eui tests\t_eulibcurl_async.e http://127.0.0.1:<PORT>
+--   eui tests/t_eulibcurl_async.e http://127.0.0.1:<PORT>
 -- =============================================================================
 
 include std/cmdline.e
@@ -13,7 +13,7 @@ include std/map.e
 include std/os.e
 include std/task.e
 include std/unittest.e
-include eulibcurl/euLibCurlAsync.ew as async
+include ext/eulibcurl/euLibCurlAsync.ew as async
 
 sequence args = command_line()
 sequence base_url = ""
@@ -317,7 +317,7 @@ async:curl_async_set_max_concurrent(2)
 sequence qf_ids = {}
 sequence qf_paths = {}
 for qi = 1 to 5 do
-    sequence qpath = sprintf("%s\\eulibcurl_qfile_%d.bin", {current_dir(), qi})
+    sequence qpath = sprintf("%s%seulibcurl_qfile_%d.bin", {current_dir(), SLASH, qi})
     if file_exists(qpath) then
         delete_file(qpath)
     end if
@@ -366,7 +366,7 @@ test_equal("queue timeout: all 3 succeeded without expiring in queue", 1, qto_al
 async:curl_async_set_max_concurrent(2)
 completed_ids = {}
 completed_statuses = {}
-sequence qcancel_path = current_dir() & "\\eulibcurl_qcancel.bin"
+sequence qcancel_path = current_dir() & SLASH & "eulibcurl_qcancel.bin"
 if file_exists(qcancel_path) then
     delete_file(qcancel_path)
 end if
@@ -439,7 +439,7 @@ test_equal("get_max_concurrent == 0 (unlimited)", 0, async:curl_async_get_max_co
 -- 11. On-demand output_file creation (no ghost file on error; empty file on CURLE_OK 0B)
 -- -----------------------------------------------------------------------------
 -- 11.1 Malformed URL (with \r): error before any data -> does NOT create file
-sequence bad_url_file = current_dir() & "\\eulibcurl_bad_url.bin"
+sequence bad_url_file = current_dir() & SLASH & "eulibcurl_bad_url.bin"
 if file_exists(bad_url_file) then
     delete_file(bad_url_file)
 end if
@@ -449,7 +449,7 @@ test_equal("bad url did NOT create output file", 0, file_exists(bad_url_file))
 async:curl_async_release(id_bad_url)
 
 -- 11.2 Timeout before receiving any byte -> does NOT create file
-sequence to_dl_file = current_dir() & "\\eulibcurl_to_dl.bin"
+sequence to_dl_file = current_dir() & SLASH & "eulibcurl_to_dl.bin"
 if file_exists(to_dl_file) then
     delete_file(to_dl_file)
 end if
@@ -461,7 +461,7 @@ test_equal("timeout download did NOT create output file", 0, file_exists(to_dl_f
 async:curl_async_release(id_to_dl)
 
 -- 11.3 Successful response (HTTP 200 / CURLE_OK) with 0 bytes -> creates 0-byte file
-sequence empty_dl_file = current_dir() & "\\eulibcurl_empty_dl.bin"
+sequence empty_dl_file = current_dir() & SLASH & "eulibcurl_empty_dl.bin"
 if file_exists(empty_dl_file) then
     delete_file(empty_dl_file)
 end if
@@ -477,7 +477,7 @@ async:curl_async_release(id_empty)
 -- 11.4 Invalid output path (non-existent directory) -> reports CURLE_CANT_OPEN_FILE
 integer id_bad_path = async:curl_async_download(
     base_url & "/file",
-    current_dir() & "\\non_existent_dir_xyz_999\\out.bin"
+    current_dir() & SLASH & "non_existent_dir_xyz_999" & SLASH & "out.bin"
 )
 test_equal("bad output path status ERROR", async:ASYNC_STATUS_ERROR, async:curl_async_wait(id_bad_path, 5000, 10))
 sequence bp_err = async:curl_async_error(id_bad_path)

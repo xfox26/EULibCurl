@@ -1,17 +1,20 @@
 #!/usr/bin/env python3
 """
-Self-contained local HTTP test server and runner for euLibCurl & euLibCurlAsync.
+Self-contained local HTTP test server and runner for EULibCurl (Threaded Euphoria).
 
 Usage (from the repository root):
-    python tests/run_tests.py
+    python3 tests/run_tests.py
+    python3 tests/run_tests.py --mode both --eui /path/to/eui --euc /path/to/euc
 """
 
+import argparse
 import http.server
 import os
 import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import urllib.parse
@@ -128,14 +131,21 @@ class QuietThreadingHTTPServer(http.server.ThreadingHTTPServer):
         pass
 
 
-def find_eui():
-    exe = shutil.which("eui") or shutil.which("eui.exe")
+def find_tool(name, explicit=None):
+    if explicit:
+        return explicit
+    exe = shutil.which(name) or shutil.which(name + ".exe")
     if exe:
         return exe
-    for candidate in (r"C:\Euphoria\bin\eui.exe", "/usr/local/bin/eui", "/usr/bin/eui"):
+    for candidate in (
+        f"/home/doug/threadEU/source/build-linux-x64/{name}",
+        rf"C:\Euphoria\bin\{name}.exe",
+        f"/usr/local/bin/{name}",
+        f"/usr/bin/{name}",
+    ):
         if os.path.exists(candidate):
             return candidate
-    raise RuntimeError("OpenEuphoria interpreter 'eui' not found in PATH.")
+    raise RuntimeError(f"Threaded Euphoria tool '{name}' not found in PATH.")
 
 
 def parse_summary(log_path):
@@ -148,10 +158,63 @@ def parse_summary(log_path):
     return int(m.group(1)), int(m.group(2)), int(m.group(3))
 
 
+def run_suite_eui(eui, repo_root, test_file, extra, log_path):
+    if os.path.exists(log_path):
+        os.remove(log_path)
+    cmd = [eui]
+    if eui.lower().endswith(".exe"):
+        cmd.append("-batch")
+    cmd += [test_file, "-log"] + extra
+    print(f"\n==> [eui] Running {test_file} ...")
+    res = subprocess.run(cmd, cwd=repo_root, stdin=subprocess.DEVNULL, capture_output=True, text=True)
+    return res, parse_summary(log_path)
+
+
+def run_suite_euc(euc, repo_root, test_file, extra, log_path, eudir=None, lib=None, extra_cflags=None):
+    if os.path.exists(log_path):
+        os.remove(log_path)
+    stem = os.path.splitext(os.path.basename(test_file))[0]
+    with tempfile.TemporaryDirectory(prefix=f"eulibcurl_{stem}_") as tmp_dir:
+        exe_ext = ".exe" if (os.name == "nt" or euc.lower().endswith(".exe")) else ""
+        out_bin = os.path.join(tmp_dir, stem + exe_ext)
+        build_cmd = [euc]
+        if euc.lower().endswith(".exe"):
+            build_cmd.append("-batch")
+        build_cmd += ["-silent", "-con", "-i", os.path.join(repo_root, "include")]
+        if eudir:
+            build_cmd += ["-eudir", eudir]
+        if lib:
+            build_cmd += ["-lib", lib]
+        if extra_cflags:
+            build_cmd += ["-extra-cflags", extra_cflags]
+        build_cmd += ["-o", out_bin, os.path.join(repo_root, test_file)]
+
+        print(f"\n==> [euc] Translating {test_file} ...")
+        bres = subprocess.run(build_cmd, cwd=tmp_dir, stdin=subprocess.DEVNULL, capture_output=True, text=True)
+        if bres.returncode != 0:
+            return bres, None
+
+        run_cmd = [out_bin, "-log"] + extra
+        print(f"==> [euc] Running {stem}{exe_ext} ...")
+        rres = subprocess.run(run_cmd, cwd=repo_root, stdin=subprocess.DEVNULL, capture_output=True, text=True)
+        return rres, parse_summary(log_path)
+
+
 def main():
+    parser = argparse.ArgumentParser(description="EULibCurl test runner")
+    parser.add_argument("--mode", choices=("eui", "euc", "both"), default="eui")
+    parser.add_argument("--eui", default=None, help="Path to Threaded Euphoria eui")
+    parser.add_argument("--euc", default=None, help="Path to Threaded Euphoria euc")
+    parser.add_argument("--eudir", default=None, help="Optional -eudir path for euc")
+    parser.add_argument("--lib", default=None, help="Optional -lib path for euc (e.g., eu.a)")
+    parser.add_argument("--extra-cflags", default=None, help="Optional -extra-cflags value for euc")
+    args = parser.parse_args()
+
     repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    eui = find_eui()
     log_path = os.path.join(repo_root, "unittest.log")
+
+    eui = find_tool("eui", args.eui) if args.mode in ("eui", "both") else None
+    euc = find_tool("euc", args.euc) if args.mode in ("euc", "both") else None
 
     server = QuietThreadingHTTPServer(("127.0.0.1", 0), LocalTestHandler)
     port = server.server_address[1]
@@ -168,26 +231,30 @@ def main():
     total_all = 0
     failed_all = 0
 
-    for test_file, extra in suites:
-        if os.path.exists(log_path):
-            os.remove(log_path)
-        cmd = [eui, test_file, "-log"] + extra
-        print(f"\n==> Running {test_file} ...")
-        res = subprocess.run(cmd, cwd=repo_root, capture_output=True, text=True)
-        summary = parse_summary(log_path)
-        if summary:
-            total, failed, passed = summary
-            total_all += total
-            failed_all += failed
-            print(f"    Result: {passed}/{total} passed, {failed} failed (exit={res.returncode})")
-        else:
-            print(f"    Result: exit={res.returncode} (no unittest.log summary found)")
-        if res.stdout.strip():
-            print(res.stdout.strip())
-        if res.stderr.strip():
-            print("    STDERR:", res.stderr.strip())
-        if res.returncode != 0 or (summary and summary[1] != 0):
-            overall_rc = 1
+    modes = ["eui", "euc"] if args.mode == "both" else [args.mode]
+    for mode in modes:
+        for test_file, extra in suites:
+            if mode == "eui":
+                res, summary = run_suite_eui(eui, repo_root, test_file, extra, log_path)
+            else:
+                res, summary = run_suite_euc(
+                    euc, repo_root, test_file, extra, log_path,
+                    eudir=args.eudir, lib=args.lib, extra_cflags=args.extra_cflags,
+                )
+
+            if summary:
+                total, failed, passed = summary
+                total_all += total
+                failed_all += failed
+                print(f"    Result: {passed}/{total} passed, {failed} failed (exit={res.returncode})")
+            else:
+                print(f"    Result: exit={res.returncode} (no unittest.log summary found)")
+            if res.stdout.strip():
+                print(res.stdout.strip())
+            if res.stderr.strip():
+                print("    STDERR:", res.stderr.strip())
+            if res.returncode != 0 or (summary and summary[1] != 0):
+                overall_rc = 1
 
     if os.path.exists(log_path):
         os.remove(log_path)

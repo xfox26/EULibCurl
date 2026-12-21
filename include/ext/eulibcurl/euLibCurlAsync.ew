@@ -1,16 +1,21 @@
 -- =============================================================================
 -- euLibCurlAsync.ew - Non-blocking async HTTP/download sub-library
---                     for OpenEuphoria 4.1+ built on libcurl curl_multi
+--                     for Threaded Euphoria built on libcurl curl_multi
 --
 -- Dispatches downloads and HTTP requests (GET, POST, PUT, PATCH, DELETE,
 -- HEAD, multipart/form-data) into memory or directly to disk without blocking
--- the main script, with real-time progress/status queries, auto-pump, FIFO
+-- the calling thread, with real-time progress/status queries, auto-pump, FIFO
 -- concurrency queue, pause/resume/cancel, callbacks, and optional std/task.e support.
+--
+-- Thread-safety note:
+--   `curl_multi` handles (`CURLM*`) and attached `CURL*` easy handles MUST be
+--   used from a single thread only. For true parallel OS-thread transfers, use
+--   `euLibCurlThreaded.ew` (coming in Phase 2).
 -- =============================================================================
 
 namespace curl_async
 
-public include eulibcurl/euLibCurl.ew as curl
+public include ext/eulibcurl/euLibCurl.ew as curl
 
 include std/error.e
 include std/io.e
@@ -661,7 +666,7 @@ public procedure curl_async_init(integer max_total_conns = 0, integer max_host_c
         curl_async_set_limits(max_total_conns, max_host_conns, max_concurrent_reqs)
         return
     end if
-    integer grc = curl:curl_global_init(curl:CURL_GLOBAL_DEFAULT)
+    integer grc = curl:curl_global_init(curl:CURL_GLOBAL_ALL)
     if grc != curl:CURLE_OK then
         error:crash("curl_global_init failed with code %d: %s", {grc, curl:curl_easy_strerror(grc)})
     end if
@@ -675,7 +680,9 @@ end procedure
 
 --**
 -- Stops the cooperative task (if active), cancels pending requests,
--- releases all handles/files, and cleans up curl_multi and global state.
+-- and releases all handles/files and the `curl_multi` instance.
+-- Note: never calls `curl_global_cleanup()` so other threads or callers
+-- sharing the process remain unaffected.
 public procedure curl_async_shutdown()
     ifdef not EUC_DLL then
         if bg_task_active and bg_task_id != -1 then
@@ -706,10 +713,7 @@ public procedure curl_async_shutdown()
         multi_handle = 0
     end if
 
-    if initialized then
-        curl:curl_global_cleanup()
-        initialized = 0
-    end if
+    initialized = 0
 end procedure
 
 -- =============================================================================
@@ -959,6 +963,11 @@ function start_pending_request(sequence req)
     req[REQ_ERRBUF] = errbuf
 
     integer rc = curl:curl_easy_setopt(eh, curl:CURLOPT_URL, url)
+    ifdef not WINDOWS then
+        if rc = curl:CURLE_OK then
+            rc = curl:curl_easy_setopt(eh, curl:CURLOPT_NOSIGNAL, 1)
+        end if
+    end ifdef
     if rc = curl:CURLE_OK then
         rc = curl:curl_easy_setopt(eh, curl:CURLOPT_ERRORBUFFER, errbuf)
     end if

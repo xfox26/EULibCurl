@@ -1,6 +1,27 @@
 # Changelog
 
-All notable changes to **euLibCurl** will be documented in this file.
+All notable changes to **EULibCurl** will be documented in this file.
+
+## [Unreleased] - Threaded Euphoria Adaptation
+
+### Changed
+- **Target platform updated to Threaded Euphoria (`v4.2.0+`):** backwards compatibility with vanilla OpenEuphoria 4.1 is intentionally dropped.
+- **Reorganized repository layout to `SPEC_BUNDLE.md`:**
+  - `include/eulibcurl/` → `include/ext/eulibcurl/`
+  - `demo/` → `demo/ext/eulibcurl/` (added English `README.md`)
+  - `bin/` → `lib/` (moved `THIRD_PARTY_NOTICES.txt` to repository root)
+  - Added canonical `include/ext/eulibcurl/loader.e` (`LOADER_TEMPLATE.e`, no `SetDllDirectoryW`, includes `find_ext_cacert()`).
+  - Updated `README.md`, `README.pt-BR.md`, demos, docs, and tests to reference `ext/eulibcurl/*` and Threaded Euphoria.
+- **Thread-safety hardening (`[RISK-012]`):**
+  - Made `curl_global_init()` and `curl_global_init_mem()` thread-safe and idempotent via `std/thread.e` mutex/shared guards.
+  - Added `curl_is_global_initialized()`.
+  - Restricted `curl_global_cleanup()` to the owning main thread (safe no-op on worker threads).
+  - Removed `curl_global_cleanup()` from `curl_async_shutdown()`.
+  - Enabled `CURLOPT_NOSIGNAL = 1` by default on non-Windows platforms in `curl_easy_get_file()` and `euLibCurlAsync.ew`.
+- **Cross-platform test suite:**
+  - Replaced hardcoded Windows `\\` separators with `SLASH` in `tests/t_eulibcurl_async.e` and `demo/ext/eulibcurl/eulibcurl_queue_demo.ex`.
+  - Extended `tests/run_tests.py` with `--mode eui|euc|both` and explicit `--eui`/`--euc` flags.
+  - Added worker-thread init/cleanup/POST regression test to `tests/t_eulibcurl.e`.
 
 ## [1.0.0] - 2026-11-24
 

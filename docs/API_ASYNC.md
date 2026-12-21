@@ -2,7 +2,7 @@
 
 # Complete API Reference — `euLibCurlAsync.ew` (Non-Blocking Async Requests & Downloads)
 
-Exhaustive documentation for the non-blocking async sub-library (`include eulibcurl/euLibCurlAsync.ew as async`), covering:
+Exhaustive documentation for the non-blocking async sub-library (`include ext/eulibcurl/euLibCurlAsync.ew as async`), covering:
 - All **40 public routines** (`namespace curl_async`);
 - All **4 public enums** (`ASYNC_STATUS_*`, `INFO_*`, `PROG_*`, `RESP_*`);
 - All **31 request option keys** (`opts`), including `form`, callbacks, and network settings;
@@ -29,10 +29,10 @@ Exhaustive documentation for the non-blocking async sub-library (`include eulibc
 ## 1. Importing and Symbol Re-Exports
 
 ```euphoria
-include eulibcurl/euLibCurlAsync.ew as async
+include ext/eulibcurl/euLibCurlAsync.ew as async
 ```
 
-- Defines `namespace curl_async` and publicly includes `euLibCurl.ew` (`public include eulibcurl/euLibCurl.ew as curl`).
+- Defines `namespace curl_async` and publicly includes `euLibCurl.ew` (`public include ext/eulibcurl/euLibCurl.ew as curl`).
 - All libcurl constants (e.g., `async:CURLE_OK`, `async:CURLE_CANT_OPEN_FILE`, `async:CURLOPT_BUFFERSIZE`, `async:CURLPROXY_SOCKS5`, `async:CURL_HTTP_VERSION_2TLS`) and core functions are accessible directly through `async:`.
 - Built on `curl_multi_perform()` + `curl_multi_info_read()` with native `ASYNCHDNS` (non-blocking DNS resolution in libcurl 8.15.0). No background Euphoria threads are spawned; everything runs safely and cooperatively on the main thread.
 
@@ -369,7 +369,7 @@ integer id = async:curl_async_download("https://example.com/package.zip", dest, 
 
 ### Recipe C: Batch Downloads with FIFO Queue (`max_concurrent`)
 ```euphoria
-include eulibcurl/euLibCurlAsync.ew as async
+include ext/eulibcurl/euLibCurlAsync.ew as async
 
 procedure on_done(integer req_id, integer final_status)
     sequence inf = async:curl_async_info(req_id, 0)

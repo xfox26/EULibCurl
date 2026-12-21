@@ -2,13 +2,13 @@
 -- eulibcurl_async_demo.ex - Non-blocking async requests & download demo
 --
 -- Usage:
---   eui demo\eulibcurl_async_demo.ex [BASE_URL]
+--   eui demo/ext/eulibcurl/eulibcurl_async_demo.ex [BASE_URL]
 --   (Defaults to https://httpbin.org when no argument is provided)
 -- =============================================================================
 
 include std/filesys.e
 include std/os.e
-include eulibcurl/euLibCurlAsync.ew as async
+include ext/eulibcurl/euLibCurlAsync.ew as async
 
 sequence args = command_line()
 sequence base_url = "https://httpbin.org"

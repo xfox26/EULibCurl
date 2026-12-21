@@ -2,7 +2,7 @@
 
 # Referência Completa — `euLibCurlAsync.ew` (Requisições e Downloads Assíncronos)
 
-Documentação exaustiva da sub-biblioteca assíncrona não-bloqueante (`include eulibcurl/euLibCurlAsync.ew as async`), cobrindo:
+Documentação exaustiva da sub-biblioteca assíncrona não-bloqueante (`include ext/eulibcurl/euLibCurlAsync.ew as async`), cobrindo:
 - Todas as **40 rotinas públicas** (`namespace curl_async`);
 - Todos os **4 enums públicos expostos** (`ASYNC_STATUS_*`, `INFO_*`, `PROG_*`, `RESP_*`);
 - Todas as **31 chaves de configuração** aceitas em `opts` (incluindo `form`, callbacks e opções de rede);
@@ -29,10 +29,10 @@ Documentação exaustiva da sub-biblioteca assíncrona não-bloqueante (`include
 ## 1. Importação e Re-exportação de Símbolos
 
 ```euphoria
-include eulibcurl/euLibCurlAsync.ew as async
+include ext/eulibcurl/euLibCurlAsync.ew as async
 ```
 
-- O módulo define `namespace curl_async` e inclui `public include eulibcurl/euLibCurl.ew as curl`.
+- O módulo define `namespace curl_async` e inclui `public include ext/eulibcurl/euLibCurl.ew as curl`.
 - Por conta do `public include`, **todas as constantes da libcurl** (ex: `async:CURLE_OK`, `async:CURLE_CANT_OPEN_FILE`, `async:CURLOPT_BUFFERSIZE`, `async:CURLPROXY_SOCKS5`, `async:CURL_HTTP_VERSION_2TLS`) e funções públicas de `euLibCurl.ew` ficam acessíveis também pelo namespace `async:`.
 - Internamente, usa `curl_multi_perform()` + `curl_multi_info_read()` com `ASYNCHDNS` (resolução DNS não-bloqueante nativa na `libcurl 8.15.0`). Nenhuma requisição dispara threads separadas do Euphoria; tudo roda de forma cooperativa e segura no processo principal.
 
@@ -400,7 +400,7 @@ integer id = async:curl_async_post("https://api.exemplo.com/upload", "", {
 ### Receita D: Centenas de downloads em lote com fila limitada (`max_concurrent`)
 ```euphoria
 include std/io.e
-include eulibcurl/euLibCurlAsync.ew as async
+include ext/eulibcurl/euLibCurlAsync.ew as async
 
 integer concluidos = 0
 

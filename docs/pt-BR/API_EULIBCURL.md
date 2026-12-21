@@ -2,7 +2,7 @@
 
 # Referência Completa — `euLibCurl.ew` & `curl_constants.e` (libcurl 8.15.0)
 
-Documentação exaustiva da biblioteca principal (`include eulibcurl/euLibCurl.ew as curl`), cobrindo:
+Documentação exaustiva da biblioteca principal (`include ext/eulibcurl/euLibCurl.ew as curl`), cobrindo:
 - Todas as **107 rotinas públicas** expostas por `euLibCurl.ew` (`namespace curl`), abrangendo **100% das 96 funções exportadas** por `libcurl-x32.dll` / `libcurl-x64.dll` (v8.15.0_5) além dos helpers Euphoria;
 - Todos os **5 enums estruturados públicos** (`VI_*`, `EOPT_*`, `HDR_*`, `MMSG_*`, `WS_*`);
 - Catálogo completo das **famílias de constantes** expostas por `curl_constants.e` (`namespace curl_const`, re-exportado automaticamente por `public include`).
@@ -34,10 +34,10 @@ Documentação exaustiva da biblioteca principal (`include eulibcurl/euLibCurl.e
 ## 1. Módulos, Namespaces e Carregamento
 
 ```euphoria
-include eulibcurl/euLibCurl.ew as curl
+include ext/eulibcurl/euLibCurl.ew as curl
 ```
 
-- **`euLibCurl.ew`** declara `namespace curl` e re-exporta `curl_constants.e` via `public include eulibcurl/curl_constants.e`.
+- **`euLibCurl.ew`** declara `namespace curl` e re-exporta `curl_constants.e` via `public include ext/eulibcurl/curl_constants.e`.
 - Ao importar `euLibCurl.ew`, o módulo detecta a arquitetura em tempo de execução/compilação e abre automaticamente:
   - Windows 64-bit (`ifdef BITS64`): `libcurl-x64.dll`
   - Windows 32-bit (`ifdef WINDOWS`): `libcurl-x32.dll`

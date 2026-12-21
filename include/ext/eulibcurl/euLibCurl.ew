@@ -1,21 +1,30 @@
 -- =============================================================================
--- euLibCurl.ew - Complete libcurl 8.15.0 wrapper for OpenEuphoria 4.1+
+-- euLibCurl.ew - Complete libcurl wrapper for Threaded Euphoria
 --
--- Covers 100% of all 96 exported functions in libcurl-x32.dll / libcurl-x64.dll
--- (v8.15.0_5), with proper Windows cdecl callbacks, per-handle memory tracking,
--- 64-bit option support (curl_off_t), blobs, headers, URL API,
--- MIME, Share, Multi, and WebSockets.
+-- Covers 100% of all 96 exported functions in libcurl (v8.x), with proper
+-- Windows cdecl callbacks, thread-safe global init/cleanup guards,
+-- per-handle memory tracking, 64-bit option support (curl_off_t), blobs,
+-- headers, URL API, MIME, Share, Multi, and WebSockets.
+--
+-- Thread-safety contract:
+--   - `curl_global_init()` is thread-safe and idempotent (runs once).
+--   - `curl_global_cleanup()` only executes on the owning main thread and is
+--     a safe no-op when called from worker threads.
+--   - Individual `CURL*` easy handles and `CURLM*` multi handles MUST NOT be
+--     shared concurrently across OS threads.
 -- =============================================================================
 
 namespace curl
 
-public include eulibcurl/curl_constants.e
+public include ext/eulibcurl/curl_constants.e
 
+include ext/eulibcurl/loader.e
 include std/convert.e
 include std/dll.e
 include std/error.e
 include std/machine.e
 include std/map.e
+include std/thread.e
 include std/types.e
 
 -- =============================================================================
@@ -26,19 +35,24 @@ constant PTR_SIZE = sizeof(C_POINTER)
 constant SIZEOF_CURL_BLOB = PTR_SIZE * 3
 
 ifdef BITS64 then
-    constant LIBCURL_DLL_NAME = "libcurl-x64.dll"
-    constant LIBCURL_DLL_CANDIDATES = {"bin/libcurl-x64.dll", "libcurl-x64.dll"}
+    ifdef WINDOWS then
+        constant LIBCURL_DLL_NAME = "libcurl.dll"
+        constant LIBCURL_DLL_CANDIDATES = {"libcurl.dll", "libcurl-x64.dll"}
+    elsedef
+        constant LIBCURL_DLL_NAME = "libcurl.so.4"
+        constant LIBCURL_DLL_CANDIDATES = {"libcurl.so.4", "libcurl.so"}
+    end ifdef
 elsedef
     ifdef WINDOWS then
-        constant LIBCURL_DLL_NAME = "libcurl-x32.dll"
-        constant LIBCURL_DLL_CANDIDATES = {"bin/libcurl-x32.dll", "libcurl-x32.dll"}
+        constant LIBCURL_DLL_NAME = "libcurl.dll"
+        constant LIBCURL_DLL_CANDIDATES = {"libcurl.dll", "libcurl-x32.dll"}
     elsedef
         constant LIBCURL_DLL_NAME = "libcurl.so.4"
         constant LIBCURL_DLL_CANDIDATES = {"libcurl.so.4", "libcurl.so"}
     end ifdef
 end ifdef
 
-constant LibCurlLib = open_dll(LIBCURL_DLL_CANDIDATES)
+constant LibCurlLib = load_ext_library(LIBCURL_DLL_CANDIDATES, LIBCURL_DLL_NAME)
 if LibCurlLib = 0 then
     error:crash("Unable to load shared library %s", {LIBCURL_DLL_NAME})
 end if
@@ -271,17 +285,71 @@ constant
     fn_strequal        = cdecl_link_func("curl_strequal", {C_POINTER, C_POINTER}, C_INT),
     fn_strnequal       = cdecl_link_func("curl_strnequal", {C_POINTER, C_POINTER, C_POINTER}, C_INT)
 
-public function curl_global_init(atom flags = CURL_GLOBAL_DEFAULT)
-    return c_func(fn_global_init, {flags})
+-- Thread-safe global initialization state (handles are process-global and
+-- remain valid across thread_create() snapshots).
+constant g_init_mtx     = mutex_create()
+constant g_init_done    = shared_create(0)
+constant MAIN_THREAD_ID = thread_self()
+
+--**
+-- Thread-safe, idempotent wrapper around `curl_global_init()`.
+-- Safe to call from multiple threads; the underlying C initialization runs
+-- exactly once while protected by a process-global mutex.
+--
+-- Parameters:
+-- - `flags`: initialization bitmask (default `CURL_GLOBAL_ALL`).
+--
+-- Returns:
+-- `CURLE_OK` (`0`) on success (or if already initialized), otherwise a `CURLcode`.
+public function curl_global_init(atom flags = CURL_GLOBAL_ALL)
+    mutex_lock(g_init_mtx)
+    if shared_get(g_init_done) then
+        mutex_unlock(g_init_mtx)
+        return CURLE_OK
+    end if
+    integer rc = c_func(fn_global_init, {flags})
+    if rc = CURLE_OK then
+        shared_set(g_init_done, 1)
+    end if
+    mutex_unlock(g_init_mtx)
+    return rc
 end function
 
+--**
+-- Thread-safe, idempotent wrapper around `curl_global_init_mem()`.
+-- Must be called on the main thread before any worker uses libcurl.
 public function curl_global_init_mem(atom flags, atom malloc_cb, atom free_cb,
         atom realloc_cb, atom strdup_cb, atom calloc_cb)
-    return c_func(fn_global_init_mem, {flags, malloc_cb, free_cb, realloc_cb, strdup_cb, calloc_cb})
+    mutex_lock(g_init_mtx)
+    if shared_get(g_init_done) then
+        mutex_unlock(g_init_mtx)
+        return CURLE_OK
+    end if
+    integer rc = c_func(fn_global_init_mem, {flags, malloc_cb, free_cb, realloc_cb, strdup_cb, calloc_cb})
+    if rc = CURLE_OK then
+        shared_set(g_init_done, 1)
+    end if
+    mutex_unlock(g_init_mtx)
+    return rc
 end function
 
+--**
+-- Returns `1` if `curl_global_init()` has succeeded in this process, `0` otherwise.
+public function curl_is_global_initialized()
+    return shared_get(g_init_done)
+end function
+
+--**
+-- Cleans up global libcurl state **only** when called from the owning main
+-- thread after initialization. Calls from worker threads are safely ignored
+-- so workers can never tear down global TLS/libcurl state out from under peers.
 public procedure curl_global_cleanup()
-    c_proc(pr_global_cleanup, {})
+    mutex_lock(g_init_mtx)
+    if shared_get(g_init_done) and thread_self() = MAIN_THREAD_ID then
+        c_proc(pr_global_cleanup, {})
+        shared_set(g_init_done, 0)
+    end if
+    mutex_unlock(g_init_mtx)
 end procedure
 
 --**
@@ -1702,9 +1770,19 @@ end function
 
 --**
 -- Synchronously downloads a URL into memory or directly to a file on disk.
+-- Thread-safe: ensures `curl_global_init()` has run and enables `CURLOPT_NOSIGNAL`
+-- on Unix platforms (and `CURLSSLOPT_NATIVE_CA` on Windows).
 -- If filename != "", writes to the file and returns CURLcode.
 -- If filename = "", returns {CURLcode, body}.
 public function curl_easy_get_file(sequence url, sequence proxy = "", sequence filename = "")
+    integer grc = curl_global_init(CURL_GLOBAL_ALL)
+    if grc != CURLE_OK then
+        if length(filename) > 0 then
+            return grc
+        end if
+        return {grc, ""}
+    end if
+
     atom curl = curl_easy_init()
     if curl = 0 then
         if length(filename) > 0 then
@@ -1723,6 +1801,10 @@ public function curl_easy_get_file(sequence url, sequence proxy = "", sequence f
     ifdef WINDOWS then
         if rc = CURLE_OK then
             rc = curl_easy_setopt(curl, CURLOPT_SSL_OPTIONS, CURLSSLOPT_NATIVE_CA)
+        end if
+    elsedef
+        if rc = CURLE_OK then
+            rc = curl_easy_setopt(curl, CURLOPT_NOSIGNAL, 1)
         end if
     end ifdef
 

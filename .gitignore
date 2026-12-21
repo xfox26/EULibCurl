@@ -1,4 +1,4 @@
-# OpenEuphoria runtime / test artifacts
+# Threaded Euphoria runtime / test artifacts
 ex.err
 unittest.log
 *.il
@@ -7,7 +7,9 @@ unittest.log
 *.o
 *.obj
 *.exe
-!bin/*.dll
+!lib/*.dll
+!lib/*.so
+!lib/*.so.*
 
 # Temporary demo / test files
 eulibcurl_demo_*

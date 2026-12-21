@@ -1,14 +1,14 @@
 -- =============================================================================
--- eulibcurl_basic_demo.ex - Synchronous euLibCurl demo (libcurl 8.15.0)
+-- eulibcurl_basic_demo.ex - Synchronous EULibCurl demo (Threaded Euphoria)
 --
 -- Usage:
---   eui demo\eulibcurl_basic_demo.ex [URL]
+--   eui demo/ext/eulibcurl/eulibcurl_basic_demo.ex [URL]
 --   (Defaults to https://httpbin.org/get when no argument is provided)
 -- =============================================================================
 
 include std/cmdline.e
 include std/text.e
-include eulibcurl/euLibCurl.ew as curl
+include ext/eulibcurl/euLibCurl.ew as curl
 
 sequence args = command_line()
 sequence target_url = "https://httpbin.org/get"
