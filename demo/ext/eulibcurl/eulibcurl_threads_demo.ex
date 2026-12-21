@@ -38,9 +38,9 @@ for i = 1 to length(results) do
 end for
 printf(1, "Completed: %d/%d OK in %.2fs\n", {ok_count, length(results), elapsed})
 
--- 2. Parallel downloads with throttled progress channel and cancel_flag
+-- 2. Parallel downloads with throttled progress channel and cancel_token
 atom prog_ch = chan_create(64)
-atom cflag = shared_create(0)
+sequence ctok = cancel_create(15.0)
 sequence items = {}
 sequence paths = {}
 for i = 1 to 3 do
@@ -54,7 +54,7 @@ sequence dl_res = curl_pool_download(items, 3, {
     {"timeout", 10},
     {"progress_chan", prog_ch},
     {"throttle_ms", 100},
-    {"cancel_flag", cflag}
+    {"cancel_token", ctok}
 })
 
 integer ticks = 0
@@ -74,6 +74,6 @@ for i = 1 to length(dl_res) do
 end for
 printf(1, "Drained %d throttled progress events.\n", {ticks})
 
-shared_destroy(cflag)
+cancel_destroy(ctok)
 chan_destroy(prog_ch)
 curl:curl_global_cleanup()

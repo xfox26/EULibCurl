@@ -10,9 +10,9 @@ permissions:
   contents: read
 
 env:
-  TEU_TAG: v4.2.0-threaded.3
-  TEU_LINUX_X64_ASSET: threaded-euphoria-4.2.0-linux-x64-bbbd19a.tar.gz
-  TEU_WIN_X64_ASSET: threaded-euphoria-4.2.0-windows-x64-bbbd19a.zip
+  TEU_TAG: v4.2.0-threaded.4
+  TEU_LINUX_X64_ASSET: threaded-euphoria-4.2.0-linux-x64-26ac767.tar.gz
+  TEU_WIN_X64_ASSET: threaded-euphoria-4.2.0-windows-x64-26ac767.zip
 
 jobs:
   linux-x64:
@@ -44,8 +44,7 @@ jobs:
             --eui "$TEU_ROOT/bin/eui" \
             --euc "$TEU_ROOT/bin/euc" \
             --eudir "$TEU_ROOT" \
-            --lib "$TEU_EUA" \
-            --extra-cflags=-std=gnu17
+            --lib "$TEU_EUA"
 
       - name: Smoke-test Layer 1 & threaded demos against local server
         run: |

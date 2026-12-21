@@ -183,17 +183,13 @@ test_equal("progress guaranteed start (0 bytes)", 1, saw_start)
 test_equal("progress guaranteed finish (30000 bytes)", 1, saw_finish)
 test_true("progress throttled (<= 10 messages for ~300ms transfer)", prog_count >= 2 and prog_count <= 10)
 
--- Cooperative cancel via cancel_token (when supported by Threaded Euphoria runtime)
-integer rid_cancel_create = routine_id("cancel_create")
-integer rid_cancel_destroy = routine_id("cancel_destroy")
-if rid_cancel_create >= 0 and rid_cancel_destroy >= 0 then
-    sequence ctok = call_func(rid_cancel_create, {0.08})
-    sequence r_cancel_tok = http_get(base_url & "/delay?ms=1500", {{"cancel_token", ctok}})
-    call_proc(rid_cancel_destroy, {ctok})
-    test_equal("cancel_token aborted request", 0, r_cancel_tok[HTTP_OK])
-    test_equal("cancel_token CURL_CODE == CURLE_ABORTED_BY_CALLBACK",
-        curl:CURLE_ABORTED_BY_CALLBACK, r_cancel_tok[HTTP_CURL_CODE])
-end if
+-- Cooperative cancel via cancel_token
+sequence ctok = cancel_create(0.08)
+sequence r_cancel_tok = http_get(base_url & "/delay?ms=1500", {{"cancel_token", ctok}})
+cancel_destroy(ctok)
+test_equal("cancel_token aborted request", 0, r_cancel_tok[HTTP_OK])
+test_equal("cancel_token CURL_CODE == CURLE_ABORTED_BY_CALLBACK",
+    curl:CURLE_ABORTED_BY_CALLBACK, r_cancel_tok[HTTP_CURL_CODE])
 
 -- Cooperative cancel via shared cancel_flag
 atom cflag = shared_create(0)

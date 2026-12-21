@@ -156,8 +156,6 @@ function has_header_ci(sequence headers, sequence target_name)
     return 0
 end function
 
-constant RID_CANCEL_IS_SET = routine_id("cancel_is_set")
-
 function is_cancel_requested(object cancel_flag, object cancel_token, object cancel_chan)
     if atom(cancel_flag) and cancel_flag > 0 then
         if shared_get(cancel_flag) != 0 then
@@ -165,19 +163,8 @@ function is_cancel_requested(object cancel_flag, object cancel_token, object can
         end if
     end if
     if sequence(cancel_token) and length(cancel_token) > 0 then
-        if RID_CANCEL_IS_SET >= 0 then
-            if call_func(RID_CANCEL_IS_SET, {cancel_token}) then
-                return 1
-            end if
-        elsif length(cancel_token) >= 3 then
-            if shared_get(cancel_token[2]) != 0 or chan_is_closed(cancel_token[1]) then
-                return 1
-            end if
-            if cancel_token[3] >= 0 and time() >= cancel_token[3] then
-                shared_set(cancel_token[2], 1)
-                chan_close(cancel_token[1])
-                return 1
-            end if
+        if cancel_is_set(cancel_token) then
+            return 1
         end if
     end if
     if atom(cancel_chan) and cancel_chan > 0 then
