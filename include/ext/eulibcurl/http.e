@@ -12,6 +12,14 @@
 --     `thread_join()`, and `shared_freeze()`.
 -- =============================================================================
 
+--**
+-- **Layer 1 — Simple HTTP API** (`namespace curl_http`, "Euphoria style").
+-- Provides zero-boilerplate, thread-safe `http_get`, `http_post`, `http_post_json`,
+-- `http_download`, and `http_request` helpers returning pure sequences indexed
+-- by `HTTP_*` constants (safe to pass across OS threads, `chan_send()`, and
+-- `shared_freeze()`). Automatically enables `CURLOPT_NOSIGNAL = 1` on Unix,
+-- `CURLSSLOPT_NATIVE_CA` on Windows, `find_ext_cacert()` fallback on Unix,
+-- redirect following, and lazy `output_file` creation.
 namespace curl_http
 
 public include ext/eulibcurl/euLibCurl.ew as curl

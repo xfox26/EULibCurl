@@ -1,15 +1,17 @@
 -- =============================================================================
 -- eulibcurl.e - Official entry point for the EULibCurl Threaded Euphoria extension
---
--- Progressive disclosure (2-layer API):
---   - Layer 1 (simple): `http_get`, `http_post`, `http_post_json`,
---     `http_download`, `http_request`, and `HTTP_*` constants.
---   - Layer 2 (full/advanced):
---       * `curl_pool_*` (`euLibCurlThreaded.ew` — native OS-thread pools)
---       * `curl:*` (`euLibCurl.ew` — all 96 libcurl C exports + constants)
---       * `curl_async:*` (`euLibCurlAsync.ew` — cooperative single-thread `curl_multi`)
 -- =============================================================================
 
+--**
+-- **Official entrypoint** (`namespace eulibcurl`) for the **EULibCurl** extension.
+-- Including `ext/eulibcurl/eulibcurl.e` exposes all API layers in one line:
+--
+-- | Layer | Module | Namespace / Prefix | Best For |
+-- | :--- | :--- | :--- | :--- |
+-- | **1. Simple** | `http.e` | unprefixed (`http_*`, `HTTP_*`) | Quick GET/POST/JSON/download in 2–5 lines with safe defaults. |
+-- | **2. Threaded (Parallel)** | `euLibCurlThreaded.ew` | unprefixed (`curl_pool_*`) | Parallel batches across real 1:1 OS threads with throttled progress & cancellation. |
+-- | **2. Cooperative Async** | `euLibCurlAsync.ew` | `curl_async:*` | Single-thread non-blocking `curl_multi`, FIFO queue, pause/resume, `std/task.e`. |
+-- | **2. Complete Low-Level** | `euLibCurl.ew` + `curl_constants.e` | `curl:*` | Full access to all 96 `libcurl` C exports (WebSockets, MIME, Share, URL API, SSL, etc.). |
 namespace eulibcurl
 
 public include ext/eulibcurl/http.e

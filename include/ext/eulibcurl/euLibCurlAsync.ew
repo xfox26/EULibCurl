@@ -13,6 +13,16 @@
 --   `euLibCurlThreaded.ew` (coming in Phase 2).
 -- =============================================================================
 
+--**
+-- **Layer 2 — Cooperative Single-Thread Async (`curl_multi`)** (`namespace curl_async`).
+-- Dispatches non-blocking HTTP requests and downloads into memory or directly
+-- to disk with real-time progress/status queries, auto-pump, FIFO concurrency
+-- queue (`max_concurrent`), lazy `output_file` creation, pause/resume/cancel,
+-- callbacks (`on_progress`, `on_chunk`, `on_complete`), and optional `std/task.e`
+-- integration. Re-exports `euLibCurl.ew` as `curl`.
+--
+-- Thread-safety: `curl_multi` handles must be driven from a single thread.
+-- For true parallel OS-thread transfers, use `euLibCurlThreaded.ew` (`curl_pool_*`).
 namespace curl_async
 
 public include ext/eulibcurl/euLibCurl.ew as curl
@@ -36,55 +46,59 @@ end ifdef
 -- Public Constants and Enums
 -- =============================================================================
 
+-- Lifecycle states for async requests (`curl_async_status()`).
 public enum
-    ASYNC_STATUS_PENDING = 1,
-    ASYNC_STATUS_RUNNING,
-    ASYNC_STATUS_PAUSED,
-    ASYNC_STATUS_DONE,
-    ASYNC_STATUS_ERROR,
-    ASYNC_STATUS_CANCELLED
+    ASYNC_STATUS_PENDING = 1,  -- Waiting in FIFO queue for a `max_concurrent` slot.
+    ASYNC_STATUS_RUNNING,      -- Actively executing inside `curl_multi`.
+    ASYNC_STATUS_PAUSED,       -- Paused via `curl_async_pause()` (still occupies a slot).
+    ASYNC_STATUS_DONE,         -- Completed with `CURLE_OK (0)`.
+    ASYNC_STATUS_ERROR,        -- Failed due to network/DNS/TLS/file error, timeout, or callback abort.
+    ASYNC_STATUS_CANCELLED     -- Explicitly cancelled via `curl_async_cancel()`.
 
+-- Fields returned by `curl_async_info()` (21 elements).
 public enum
-    INFO_ID = 1,
-    INFO_STATUS,
-    INFO_METHOD,
-    INFO_URL,
-    INFO_EFFECTIVE_URL,
-    INFO_HTTP_CODE,
-    INFO_CURL_CODE,
-    INFO_ERROR,
-    INFO_DL_NOW,
-    INFO_DL_TOTAL,
-    INFO_DL_PERCENT,
-    INFO_DL_SPEED,
-    INFO_UL_NOW,
-    INFO_UL_TOTAL,
-    INFO_UL_PERCENT,
-    INFO_UL_SPEED,
-    INFO_ELAPSED,
-    INFO_CONTENT_TYPE,
-    INFO_HEADERS,
-    INFO_OUTPUT_FILE,
-    INFO_BODY_SIZE
+    INFO_ID = 1,         -- Unique integer `req_id` (`>= 1`).
+    INFO_STATUS,         -- Current lifecycle state (`ASYNC_STATUS_*`).
+    INFO_METHOD,         -- Uppercase HTTP verb (`"GET"`, `"POST"`, etc.).
+    INFO_URL,            -- Original requested URL.
+    INFO_EFFECTIVE_URL,  -- Final URL after `3xx` redirects.
+    INFO_HTTP_CODE,      -- HTTP status code (e.g., `200`, `206`, `404`).
+    INFO_CURL_CODE,      -- Final `CURLcode` (or `CURLE_OK` while active).
+    INFO_ERROR,          -- Detailed error message (`""` on success).
+    INFO_DL_NOW,         -- Downloaded body bytes so far.
+    INFO_DL_TOTAL,       -- Expected total download bytes (`-1` if unknown).
+    INFO_DL_PERCENT,     -- Download percentage `0.0 .. 100.0` (or `-1`).
+    INFO_DL_SPEED,       -- Download speed in bytes/second.
+    INFO_UL_NOW,         -- Uploaded bytes so far.
+    INFO_UL_TOTAL,       -- Expected total upload bytes (`-1` if unknown).
+    INFO_UL_PERCENT,     -- Upload percentage `0.0 .. 100.0` (or `-1`).
+    INFO_UL_SPEED,       -- Upload speed in bytes/second.
+    INFO_ELAPSED,        -- Elapsed time in seconds (`0` while `PENDING`).
+    INFO_CONTENT_TYPE,   -- Response `Content-Type` header value.
+    INFO_HEADERS,        -- Header lines for the final response (after redirects).
+    INFO_OUTPUT_FILE,    -- Destination file path (`""` when buffered in memory).
+    INFO_BODY_SIZE       -- Total bytes delivered to the write callback.
 
+-- Fields returned by `curl_async_progress()` and passed to `on_progress` (9 elements).
 public enum
-    PROG_DL_NOW = 1,
-    PROG_DL_TOTAL,
-    PROG_DL_PERCENT,
-    PROG_DL_SPEED,
-    PROG_UL_NOW,
-    PROG_UL_TOTAL,
-    PROG_UL_PERCENT,
-    PROG_UL_SPEED,
-    PROG_ELAPSED
+    PROG_DL_NOW = 1,   -- Bytes downloaded so far.
+    PROG_DL_TOTAL,     -- Expected total download bytes (`-1` if unknown).
+    PROG_DL_PERCENT,   -- Download percentage `0.0 .. 100.0` (or `-1`).
+    PROG_DL_SPEED,     -- Download speed in bytes/second.
+    PROG_UL_NOW,       -- Bytes uploaded so far.
+    PROG_UL_TOTAL,     -- Expected total upload bytes (`-1` if unknown).
+    PROG_UL_PERCENT,   -- Upload percentage `0.0 .. 100.0` (or `-1`).
+    PROG_UL_SPEED,     -- Upload speed in bytes/second.
+    PROG_ELAPSED       -- Elapsed time in seconds.
 
+-- Fields returned by `curl_async_response()` (6 elements).
 public enum
-    RESP_STATUS = 1,
-    RESP_CURL_CODE,
-    RESP_HTTP_CODE,
-    RESP_BODY,
-    RESP_HEADERS,
-    RESP_ERROR
+    RESP_STATUS = 1,  -- Final state (`ASYNC_STATUS_*`).
+    RESP_CURL_CODE,   -- `CURLcode` (`0` = success).
+    RESP_HTTP_CODE,   -- HTTP status code returned by the server.
+    RESP_BODY,        -- Response body in memory (`""` when `output_file` is used).
+    RESP_HEADERS,     -- List of final response HTTP header strings.
+    RESP_ERROR        -- Descriptive error message (`""` on success).
 
 -- Internal layout of each request record in the map
 enum
@@ -1265,6 +1279,8 @@ end function
 -- HTTP Verb and Download Shortcuts
 -- =============================================================================
 
+--**
+-- Enqueues a non-blocking HTTP GET request (optionally streaming directly to `output_file`). Returns `req_id`.
 public function curl_async_get(sequence url, sequence output_file = "", object opts_in = {})
     sequence opts = normalize_opts_kv(opts_in)
     opts = kv_set(opts, "method", "GET")
@@ -1274,6 +1290,8 @@ public function curl_async_get(sequence url, sequence output_file = "", object o
     return curl_async_request(url, opts)
 end function
 
+--**
+-- Enqueues a non-blocking file download (`method = "GET"`, lazy `output_file` creation). Returns `req_id`.
 public function curl_async_download(sequence url, sequence output_file, object opts_in = {})
     sequence opts = normalize_opts_kv(opts_in)
     opts = kv_set(opts, "method", "GET")
@@ -1281,6 +1299,8 @@ public function curl_async_download(sequence url, sequence output_file, object o
     return curl_async_request(url, opts)
 end function
 
+--**
+-- Enqueues a non-blocking HTTP POST request with optional raw `body`. Returns `req_id`.
 public function curl_async_post(sequence url, sequence body = "", object opts_in = {})
     sequence opts = normalize_opts_kv(opts_in)
     opts = kv_set(opts, "method", "POST")
@@ -1290,6 +1310,8 @@ public function curl_async_post(sequence url, sequence body = "", object opts_in
     return curl_async_request(url, opts)
 end function
 
+--**
+-- Enqueues a non-blocking HTTP PUT request with optional raw `body`. Returns `req_id`.
 public function curl_async_put(sequence url, sequence body = "", object opts_in = {})
     sequence opts = normalize_opts_kv(opts_in)
     opts = kv_set(opts, "method", "PUT")
@@ -1299,6 +1321,8 @@ public function curl_async_put(sequence url, sequence body = "", object opts_in 
     return curl_async_request(url, opts)
 end function
 
+--**
+-- Enqueues a non-blocking HTTP PATCH request with optional raw `body`. Returns `req_id`.
 public function curl_async_patch(sequence url, sequence body = "", object opts_in = {})
     sequence opts = normalize_opts_kv(opts_in)
     opts = kv_set(opts, "method", "PATCH")
@@ -1308,12 +1332,16 @@ public function curl_async_patch(sequence url, sequence body = "", object opts_i
     return curl_async_request(url, opts)
 end function
 
+--**
+-- Enqueues a non-blocking HTTP DELETE request. Returns `req_id`.
 public function curl_async_delete(sequence url, object opts_in = {})
     sequence opts = normalize_opts_kv(opts_in)
     opts = kv_set(opts, "method", "DELETE")
     return curl_async_request(url, opts)
 end function
 
+--**
+-- Enqueues a non-blocking HTTP HEAD request (`CURLOPT_NOBODY = 1`). Returns `req_id`.
 public function curl_async_head(sequence url, object opts_in = {})
     sequence opts = normalize_opts_kv(opts_in)
     opts = kv_set(opts, "method", "HEAD")
@@ -1330,6 +1358,8 @@ procedure maybe_auto_poll(integer auto_poll)
     end if
 end procedure
 
+--**
+-- Converts an `ASYNC_STATUS_*` code into `"PENDING"`, `"RUNNING"`, `"PAUSED"`, `"DONE"`, `"ERROR"`, `"CANCELLED"`, or `"UNKNOWN"`.
 public function curl_async_status_name(integer status)
     switch status do
         case ASYNC_STATUS_PENDING   then return "PENDING"
@@ -1342,6 +1372,8 @@ public function curl_async_status_name(integer status)
     end switch
 end function
 
+--**
+-- Returns `ASYNC_STATUS_*` for `req_id` (or `0` if missing/released). Pumps first when `auto_poll = 1`.
 public function curl_async_status(integer req_id, integer auto_poll = 1)
     maybe_auto_poll(auto_poll)
     object maybe = get_req(req_id)
@@ -1351,16 +1383,22 @@ public function curl_async_status(integer req_id, integer auto_poll = 1)
     return maybe[REQ_STATUS]
 end function
 
+--**
+-- Returns `1` if `req_id` is `PENDING`, `RUNNING`, or `PAUSED`; `0` otherwise.
 public function curl_async_is_running(integer req_id, integer auto_poll = 1)
     integer st = curl_async_status(req_id, auto_poll)
     return (st = ASYNC_STATUS_PENDING or st = ASYNC_STATUS_RUNNING or st = ASYNC_STATUS_PAUSED)
 end function
 
+--**
+-- Returns `1` if `req_id` is `DONE`, `ERROR`, or `CANCELLED`; `0` otherwise.
 public function curl_async_is_done(integer req_id, integer auto_poll = 1)
     integer st = curl_async_status(req_id, auto_poll)
     return (st = ASYNC_STATUS_DONE or st = ASYNC_STATUS_ERROR or st = ASYNC_STATUS_CANCELLED)
 end function
 
+--**
+-- Refreshes live transfer speeds/elapsed time and returns a 9-element `PROG_*` sequence (or `{}`).
 public function curl_async_progress(integer req_id, integer auto_poll = 1)
     maybe_auto_poll(auto_poll)
     refresh_live_easy_info(req_id)
@@ -1371,6 +1409,8 @@ public function curl_async_progress(integer req_id, integer auto_poll = 1)
     return build_progress_seq(maybe)
 end function
 
+--**
+-- Refreshes live metadata and returns a 21-element `INFO_*` sequence (or `{}`).
 public function curl_async_info(integer req_id, integer auto_poll = 1)
     maybe_auto_poll(auto_poll)
     refresh_live_easy_info(req_id)
@@ -1405,6 +1445,8 @@ public function curl_async_info(integer req_id, integer auto_poll = 1)
     }
 end function
 
+--**
+-- Returns total unfinished requests (`PENDING + RUNNING + PAUSED`).
 public function curl_async_active_count(integer auto_poll = 1)
     maybe_auto_poll(auto_poll)
     return count_active_requests()
@@ -1425,6 +1467,8 @@ public function curl_async_running_count(integer auto_poll = 1)
     return count_in_flight()
 end function
 
+--**
+-- Returns a sequence of all registered `req_id`s (or only active ones when `active_only != 0`). Does not trigger `auto_poll`.
 public function curl_async_list(integer active_only = 0)
     sequence out = {}
     sequence ids = map:keys(requests)
@@ -1446,6 +1490,8 @@ end function
 -- Controlled Waiting (Optional, for scripts synchronizing at the end)
 -- =============================================================================
 
+--**
+-- Waits until `req_id` finishes or `timeout_ms` expires (`-1` = no limit), yielding cooperatively. Returns final `ASYNC_STATUS_*`.
 public function curl_async_wait(integer req_id, integer timeout_ms = -1, integer poll_interval_ms = 20)
     atom deadline = -1
     if timeout_ms >= 0 then
@@ -1478,6 +1524,8 @@ public function curl_async_wait(integer req_id, integer timeout_ms = -1, integer
     return curl_async_status(req_id, 0)
 end function
 
+--**
+-- Waits until all active requests finish or `timeout_ms` expires. Returns remaining active count (`0` when all done).
 public function curl_async_wait_all(integer timeout_ms = -1, integer poll_interval_ms = 20)
     atom deadline = -1
     if timeout_ms >= 0 then
@@ -1515,6 +1563,8 @@ end function
 -- Results, Transfer Control (Pause/Resume/Cancel), and Cleanup
 -- =============================================================================
 
+--**
+-- Returns `{RESP_STATUS, RESP_CURL_CODE, RESP_HTTP_CODE, RESP_BODY, RESP_HEADERS, RESP_ERROR}` (or `{}`).
 public function curl_async_response(integer req_id)
     object maybe = get_req(req_id)
     if atom(maybe) then
@@ -1530,6 +1580,8 @@ public function curl_async_response(integer req_id)
     }
 end function
 
+--**
+-- Returns the in-memory response body (`""` when `output_file` was used or `req_id` is missing).
 public function curl_async_body(integer req_id)
     object maybe = get_req(req_id)
     if atom(maybe) then
@@ -1538,6 +1590,8 @@ public function curl_async_body(integer req_id)
     return maybe[REQ_BODY]
 end function
 
+--**
+-- Returns the final response header lines (`{}` if unavailable).
 public function curl_async_headers(integer req_id)
     object maybe = get_req(req_id)
     if atom(maybe) then
@@ -1546,6 +1600,8 @@ public function curl_async_headers(integer req_id)
     return maybe[REQ_HEADERS]
 end function
 
+--**
+-- Returns `{curl_code, error_msg}` for `req_id`.
 public function curl_async_error(integer req_id)
     object maybe = get_req(req_id)
     if atom(maybe) then
@@ -1554,6 +1610,8 @@ public function curl_async_error(integer req_id)
     return {maybe[REQ_CURL_CODE], maybe[REQ_ERROR]}
 end function
 
+--**
+-- Returns the arbitrary `"user_data"` value attached to `req_id` (or `0`).
 public function curl_async_get_userdata(integer req_id)
     object maybe = get_req(req_id)
     if atom(maybe) then
@@ -1562,6 +1620,8 @@ public function curl_async_get_userdata(integer req_id)
     return maybe[REQ_USER_DATA]
 end function
 
+--**
+-- Pauses an in-flight transfer (`CURLPAUSE_ALL`, keeping its concurrency slot). Returns `CURLcode`.
 public function curl_async_pause(integer req_id)
     object maybe = get_req(req_id)
     if atom(maybe) then
@@ -1579,6 +1639,8 @@ public function curl_async_pause(integer req_id)
     return rc
 end function
 
+--**
+-- Resumes a paused transfer (`CURLPAUSE_CONT`). Returns `CURLcode`.
 public function curl_async_resume(integer req_id)
     object maybe = get_req(req_id)
     if atom(maybe) then
@@ -1599,6 +1661,8 @@ public function curl_async_resume(integer req_id)
     return rc
 end function
 
+--**
+-- Cancels a `PENDING`, `RUNNING`, or `PAUSED` request and immediately promotes the next queued item. Returns `1` if cancelled.
 public function curl_async_cancel(integer req_id)
     object maybe = get_req(req_id)
     if atom(maybe) then
@@ -1719,6 +1783,8 @@ public function curl_async_start_task(atom min_interval = 0.01, atom max_interva
     return bg_task_id
 end function
 
+--**
+-- Suspends and stops the cooperative `std/task.e` background pumping task.
 public procedure curl_async_stop_task()
     if bg_task_active and bg_task_id != -1 then
         bg_task_active = 0
@@ -1727,6 +1793,8 @@ public procedure curl_async_stop_task()
     end if
 end procedure
 
+--**
+-- Returns `1` if the cooperative background pumping task is active and scheduled, `0` otherwise.
 public function curl_async_task_running()
     return (bg_task_active and bg_task_id != -1 and task_status(bg_task_id) > 0)
 end function

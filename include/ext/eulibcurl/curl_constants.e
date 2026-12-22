@@ -1,31 +1,34 @@
 -- =============================================================================
--- curl_constants.e - Complete libcurl 8.15.0 constants for OpenEuphoria 4.1+
+-- curl_constants.e - Complete libcurl 8.15.0 constants for Threaded Euphoria
 --
 -- Generated and verified directly from official libcurl 8.15.0_5 headers
--- and cross-checked against the live curl_easy_option_next() table in the DLL.
+-- and cross-checked against the live curl_easy_option_next() table.
 -- =============================================================================
 
+--**
+-- **Layer 2 — libcurl Constants Catalog** (`namespace curl_const`).
+-- Contains all 1,139 constants extracted from libcurl 8.15.0 headers
+-- (`CURLE_*`, `CURLOPT_*`, `CURLINFO_*`, `CURLM_*`, `CURLMOPT_*`, `CURLSH_*`,
+-- `CURLU_*`, `CURLUPART_*`, `CURLH_*`, `CURLWS_*`, `CURL_GLOBAL_*`, etc.).
+-- Automatically re-exported by `euLibCurl.ew` (`curl:*`).
 namespace curl_const
 
 public constant
-    -- Base option type offsets (CURLOPT_*)
-    CURLOPTTYPE_LONG          = 0,
-    CURLOPTTYPE_OBJECTPOINT   = 10000,
-    CURLOPTTYPE_FUNCTIONPOINT = 20000,
-    CURLOPTTYPE_OFF_T         = 30000,
-    CURLOPTTYPE_BLOB          = 40000,
-    CURLOPTTYPE_STRINGPOINT   = 10000,
-    CURLOPTTYPE_SLISTPOINT    = 10000,
-    CURLOPTTYPE_CBPOINT       = 10000,
-    CURLOPTTYPE_VALUES        = 0,
-    -- Utilities
-    CURL_SOCKET_BAD           = -1,
-    CURL_ZERO_TERMINATED      = -1,
-    CURL_ERROR_SIZE           = 256,
-    -- Euphoria-specific
-    CURLE_CANT_OPEN_FILE      = 500
+    CURLOPTTYPE_LONG          = 0,      -- Option type offset for `long`/integer options (`CURLOPT_* < 10000`).
+    CURLOPTTYPE_OBJECTPOINT   = 10000,  -- Option type offset for pointer/object/string/slist options.
+    CURLOPTTYPE_FUNCTIONPOINT = 20000,  -- Option type offset for C callback function pointers.
+    CURLOPTTYPE_OFF_T         = 30000,  -- Option type offset for 64-bit `curl_off_t` (`*_LARGE`) options.
+    CURLOPTTYPE_BLOB          = 40000,  -- Option type offset for `struct curl_blob` options.
+    CURLOPTTYPE_STRINGPOINT   = 10000,  -- Alias of `CURLOPTTYPE_OBJECTPOINT` for C string options.
+    CURLOPTTYPE_SLISTPOINT    = 10000,  -- Alias of `CURLOPTTYPE_OBJECTPOINT` for `curl_slist*` options.
+    CURLOPTTYPE_CBPOINT       = 10000,  -- Alias of `CURLOPTTYPE_OBJECTPOINT` for callback user data pointers.
+    CURLOPTTYPE_VALUES        = 0,      -- Alias of `CURLOPTTYPE_LONG` for enum/flag value options.
+    CURL_SOCKET_BAD           = -1,     -- Sentinel value representing an invalid socket descriptor.
+    CURL_ZERO_TERMINATED      = -1,     -- Sentinel length indicating a NUL-terminated C string.
+    CURL_ERROR_SIZE           = 256,    -- Minimum buffer size (bytes) for `CURLOPT_ERRORBUFFER`.
+    CURLE_CANT_OPEN_FILE      = 500     -- Euphoria wrapper-specific error code when opening an output file fails.
 
--- --- curl.h defines ---
+--** Redirect-follow, HTTPPOST, progress/write/read/seek/trailer callback flags.
 public constant
     CURLFOLLOW_ALL = 1,
     CURLFOLLOW_OBEYCODE = 2,
@@ -45,7 +48,7 @@ public constant
     CURL_WRITEFUNC_PAUSE = #10000001,
     CURL_WRITEFUNC_ERROR = #FFFFFFFF
 
--- --- curl.h: curlfiletype ---
+--** Directory-entry file type constant (`curlfiletype`).
 public constant
     CURLFILETYPE_FILE = 0,
     CURLFILETYPE_DIRECTORY = 1,
@@ -57,7 +60,7 @@ public constant
     CURLFILETYPE_DOOR = 7,
     CURLFILETYPE_UNKNOWN = 8
 
--- --- curl.h defines ---
+--** File info bitmask / chunk / fnmatch / seek / read / trailer callback flag.
 public constant
     CURLFINFOFLAG_KNOWN_FILENAME = 1,
     CURLFINFOFLAG_KNOWN_FILETYPE = 2,
@@ -83,37 +86,37 @@ public constant
     CURL_TRAILERFUNC_OK = 0,
     CURL_TRAILERFUNC_ABORT = 1
 
--- --- curl.h: curlsocktype ---
+--** Socket type passed to socket callbacks (`curlsocktype`).
 public constant
     CURLSOCKTYPE_IPCXN = 0,
     CURLSOCKTYPE_ACCEPT = 1,
     CURLSOCKTYPE_LAST = 2
 
--- --- curl.h defines ---
+--** Socket option callback return code (`CURL_SOCKOPT_*`).
 public constant
     CURL_SOCKOPT_OK = 0,
     CURL_SOCKOPT_ERROR = 1,
     CURL_SOCKOPT_ALREADY_CONNECTED = 2
 
--- --- curl.h: curlioerr ---
+--** I/O callback error code (`curlioerr`).
 public constant
     CURLIOE_OK = 0,
     CURLIOE_UNKNOWNCMD = 1,
     CURLIOE_FAILRESTART = 2,
     CURLIOE_LAST = 3
 
--- --- curl.h: curliocmd ---
+--** I/O callback command (`curliocmd`).
 public constant
     CURLIOCMD_NOP = 0,
     CURLIOCMD_RESTARTREAD = 1,
     CURLIOCMD_LAST = 2
 
--- --- curl.h defines ---
+--** Pre-request callback return code (`CURL_PREREQFUNC_*`).
 public constant
     CURL_PREREQFUNC_OK = 0,
     CURL_PREREQFUNC_ABORT = 1
 
--- --- curl.h: CURLcode ---
+--** Easy interface error code (`CURLcode`, `CURLE_OK = 0`).
 public constant
     CURLE_OK = 0,
     CURLE_UNSUPPORTED_PROTOCOL = 1,
@@ -219,7 +222,7 @@ public constant
     CURLE_ECH_REQUIRED = 101,
     CURL_LAST = 102
 
--- --- curl.h defines ---
+--** Legacy/alias easy error code (`CURLcode`).
 public constant
     CURLE_FUNCTION_NOT_FOUND = 41,
     CURLE_HTTP_POST_ERROR = 34,
@@ -264,7 +267,7 @@ public constant
     CURLOPT_OBSOLETE72 = 9999,
     CURLOPT_OBSOLETE40 = 9999
 
--- --- curl.h: CURLproxycode ---
+--** Proxy handshake error code (`CURLproxycode`).
 public constant
     CURLPX_OK = 0,
     CURLPX_BAD_ADDRESS_TYPE = 1,
@@ -302,7 +305,7 @@ public constant
     CURLPX_USER_REJECTED = 33,
     CURLPX_LAST = 34
 
--- --- curl.h: curl_proxytype ---
+--** Proxy protocol type (`CURLOPT_PROXYTYPE`).
 public constant
     CURLPROXY_HTTP = 0,
     CURLPROXY_HTTP_1_0 = 1,
@@ -313,7 +316,7 @@ public constant
     CURLPROXY_SOCKS4A = 6,
     CURLPROXY_SOCKS5_HOSTNAME = 7
 
--- --- curl.h defines ---
+--** HTTP/proxy authentication scheme bitmask or general transfer flag.
 public constant
     CURLAUTH_NONE = 0,
     CURLAUTH_BASIC = 1,
@@ -342,7 +345,7 @@ public constant
     CURLGSSAPI_DELEGATION_POLICY_FLAG = 1,
     CURLGSSAPI_DELEGATION_FLAG = 2
 
--- --- curl.h: enum ---
+--** SSH known-hosts key type (`curl_khtype`).
 public constant
     CURLKHTYPE_UNKNOWN = 0,
     CURLKHTYPE_RSA1 = 1,
@@ -351,7 +354,7 @@ public constant
     CURLKHTYPE_ECDSA = 4,
     CURLKHTYPE_ED25519 = 5
 
--- --- curl.h: enum ---
+--** SSH known-hosts callback action (`curl_khstat`).
 public constant
     CURLKHSTAT_FINE_ADD_TO_FILE = 0,
     CURLKHSTAT_FINE = 1,
@@ -360,25 +363,25 @@ public constant
     CURLKHSTAT_FINE_REPLACE = 4,
     CURLKHSTAT_LAST = 5
 
--- --- curl.h: enum ---
+--** SSH known-hosts match result (`curl_khmatch`).
 public constant
     CURLKHMATCH_OK = 0,
     CURLKHMATCH_MISMATCH = 1,
     CURLKHMATCH_MISSING = 2,
     CURLKHMATCH_LAST = 3
 
--- --- curl.h defines ---
+--** TLS/SSL requirement level (`CURLOPT_USE_SSL`).
 public constant
     CURLUSESSL_NONE = 0,
     CURLUSESSL_TRY = 1,
     CURLUSESSL_CONTROL = 2,
     CURLUSESSL_ALL = 3
 
--- --- curl.h: curl_usessl ---
+--** Sentinel end value for `curl_usessl`.
 public constant
     CURLUSESSL_LAST = 4
 
--- --- curl.h defines ---
+--** TLS/SSL behavior option bitmask (`CURLOPT_SSL_OPTIONS`, e.g., `CURLSSLOPT_NATIVE_CA`).
 public constant
     CURLSSLOPT_ALLOW_BEAST = 1,
     CURLSSLOPT_NO_REVOKE = 2,
@@ -395,28 +398,28 @@ public constant
     CURLFTPSSL_ALL = 3,
     CURLFTPSSL_LAST = 4
 
--- --- curl.h: curl_ftpccc ---
+--** FTP Clear Command Channel mode (`CURLOPT_FTP_SSL_CCC`).
 public constant
     CURLFTPSSL_CCC_NONE = 0,
     CURLFTPSSL_CCC_PASSIVE = 1,
     CURLFTPSSL_CCC_ACTIVE = 2,
     CURLFTPSSL_CCC_LAST = 3
 
--- --- curl.h: curl_ftpauth ---
+--** FTP TLS authentication method (`CURLOPT_FTPSSLAUTH`).
 public constant
     CURLFTPAUTH_DEFAULT = 0,
     CURLFTPAUTH_SSL = 1,
     CURLFTPAUTH_TLS = 2,
     CURLFTPAUTH_LAST = 3
 
--- --- curl.h: curl_ftpcreatedir ---
+--** FTP directory creation mode (`CURLOPT_FTP_CREATE_MISSING_DIRS`).
 public constant
     CURLFTP_CREATE_DIR_NONE = 0,
     CURLFTP_CREATE_DIR = 1,
     CURLFTP_CREATE_DIR_RETRY = 2,
     CURLFTP_CREATE_DIR_LAST = 3
 
--- --- curl.h: curl_ftpmethod ---
+--** FTP file-fetching traversal method (`CURLOPT_FTP_FILEMETHOD`).
 public constant
     CURLFTPMETHOD_DEFAULT = 0,
     CURLFTPMETHOD_MULTICWD = 1,
@@ -424,7 +427,7 @@ public constant
     CURLFTPMETHOD_SINGLECWD = 3,
     CURLFTPMETHOD_LAST = 4
 
--- --- curl.h defines ---
+--** Header visibility/flags (`CURLOPT_HEADEROPT` / `CURLH_*`).
 public constant
     CURLHEADER_UNIFIED = 0,
     CURLHEADER_SEPARATE = 1,
@@ -438,13 +441,13 @@ public constant
     CURLULFLAG_FLAGGED = 8,
     CURLULFLAG_SEEN = 16
 
--- --- curl.h: CURLSTScode ---
+--** HSTS callback return code (`CURLSTScode`).
 public constant
     CURLSTS_OK = 0,
     CURLSTS_DONE = 1,
     CURLSTS_FAIL = 2
 
--- --- curl.h defines ---
+--** HSTS / HTTP / protocol / pause / IP-resolve / ALTSVC / MIME flag.
 public constant
     CURLHSTS_ENABLE = 1,
     CURLHSTS_READONLYFILE = 2,
@@ -480,7 +483,7 @@ public constant
     CURLPROTO_GOPHERS = #20000000,
     CURLPROTO_ALL = #FFFFFFFF
 
--- --- curl.h: CURLoption ---
+--** Easy handle option ID passed to `curl_easy_setopt()` (`CURLoption`).
 public constant
     CURLOPT_WRITEDATA = 10001,
     CURLOPT_URL = 10002,
@@ -792,7 +795,7 @@ public constant
     CURLOPT_SSL_SIGNATURE_ALGORITHMS = 10328,
     CURLOPT_LASTENTRY = 10329
 
--- --- curl.h defines ---
+--** Protocol / version / IP-resolve / HTTP-version / DNS / alias option constant.
 public constant
     CURLOPT_POST301 = 161,
     CURLOPT_SSLKEYPASSWD = 10026,
@@ -834,11 +837,11 @@ public constant
     CURL_NETRC_OPTIONAL = 1,
     CURL_NETRC_REQUIRED = 2
 
--- --- curl.h: enum ---
+--** Sentinel end value for `CURL_NETRC_*`.
 public constant
     CURL_NETRC_LAST = 3
 
--- --- curl.h defines ---
+--** TLS version (`CURLOPT_SSLVERSION`) or TLS auth type constant.
 public constant
     CURL_SSLVERSION_DEFAULT = 0,
     CURL_SSLVERSION_TLSv1 = 1,
@@ -859,11 +862,11 @@ public constant
     CURL_TLSAUTH_NONE = 0,
     CURL_TLSAUTH_SRP = 1
 
--- --- curl.h: enum ---
+--** Sentinel end value for `CURL_TLSAUTH_*`.
 public constant
     CURL_TLSAUTH_LAST = 2
 
--- --- curl.h defines ---
+--** Redirect POST behavior flag (`CURLOPT_POSTREDIR`) or time condition constant.
 public constant
     CURL_REDIR_GET_ALL = 0,
     CURL_REDIR_POST_301 = 1,
@@ -875,15 +878,15 @@ public constant
     CURL_TIMECOND_IFUNMODSINCE = 2,
     CURL_TIMECOND_LASTMOD = 3
 
--- --- curl.h: curl_TimeCond ---
+--** Sentinel end value for `curl_TimeCond`.
 public constant
     CURL_TIMECOND_LAST = 4
 
--- --- curl.h defines ---
+--** MIME option bitmask (`CURLOPT_MIME_OPTIONS`).
 public constant
     CURLMIMEOPT_FORMESCAPE = 1
 
--- --- curl.h: CURLformoption ---
+--** Legacy `curl_formadd()` option selector (prefer `curl_mime_*`).
 public constant
     CURLFORM_NOTHING = 0,
     CURLFORM_COPYNAME = 1,
@@ -908,7 +911,7 @@ public constant
     CURLFORM_CONTENTLEN = 20,
     CURLFORM_LASTENTRY = 21
 
--- --- curl.h: CURLFORMcode ---
+--** Legacy `curl_formadd()` return code.
 public constant
     CURL_FORMADD_OK = 0,
     CURL_FORMADD_MEMORY = 1,
@@ -920,14 +923,14 @@ public constant
     CURL_FORMADD_DISABLED = 7,
     CURL_FORMADD_LAST = 8
 
--- --- curl.h: CURLsslset ---
+--** TLS backend selection result code (`curl_global_sslset()`).
 public constant
     CURLSSLSET_OK = 0,
     CURLSSLSET_UNKNOWN_BACKEND = 1,
     CURLSSLSET_TOO_LATE = 2,
     CURLSSLSET_NO_BACKENDS = 3
 
--- --- curl.h defines ---
+--** `CURLINFO` type mask bit (`CURLINFO_TYPEMASK` decoding).
 public constant
     CURLINFO_STRING = #100000,
     CURLINFO_LONG = #200000,
@@ -939,7 +942,7 @@ public constant
     CURLINFO_MASK = 1048575,
     CURLINFO_TYPEMASK = #F00000
 
--- --- curl.h: CURLINFO ---
+--** Transfer metadata selector for `curl_easy_getinfo()`.
 public constant
     CURLINFO_NONE = 0,
     CURLINFO_EFFECTIVE_URL = #100001,
@@ -1021,11 +1024,11 @@ public constant
     CURLINFO_PROXYAUTH_USED = #200046,
     CURLINFO_LASTONE = 70
 
--- --- curl.h defines ---
+--** Alias for `CURLINFO_RESPONSE_CODE`.
 public constant
     CURLINFO_HTTP_CODE = #200002
 
--- --- curl.h: curl_closepolicy ---
+--** Legacy connection close policy enum.
 public constant
     CURLCLOSEPOLICY_NONE = 0,
     CURLCLOSEPOLICY_OLDEST = 1,
@@ -1035,7 +1038,7 @@ public constant
     CURLCLOSEPOLICY_CALLBACK = 5,
     CURLCLOSEPOLICY_LAST = 6
 
--- --- curl.h defines ---
+--** Global initialization bitmask for `curl_global_init()` (`CURL_GLOBAL_ALL = 3`).
 public constant
     CURL_GLOBAL_SSL = 1,
     CURL_GLOBAL_WIN32 = 2,
@@ -1044,7 +1047,7 @@ public constant
     CURL_GLOBAL_DEFAULT = 3,
     CURL_GLOBAL_ACK_EINTR = 4
 
--- --- curl.h: curl_lock_data ---
+--** Shared data category for `curl_share_setopt()`.
 public constant
     CURL_LOCK_DATA_NONE = 0,
     CURL_LOCK_DATA_SHARE = 1,
@@ -1056,14 +1059,14 @@ public constant
     CURL_LOCK_DATA_HSTS = 7,
     CURL_LOCK_DATA_LAST = 8
 
--- --- curl.h: curl_lock_access ---
+--** Share lock access mode passed to lock callback.
 public constant
     CURL_LOCK_ACCESS_NONE = 0,
     CURL_LOCK_ACCESS_SHARED = 1,
     CURL_LOCK_ACCESS_SINGLE = 2,
     CURL_LOCK_ACCESS_LAST = 3
 
--- --- curl.h: CURLSHcode ---
+--** Share interface error code (`CURLSHcode`).
 public constant
     CURLSHE_OK = 0,
     CURLSHE_BAD_OPTION = 1,
@@ -1073,7 +1076,7 @@ public constant
     CURLSHE_NOT_BUILT_IN = 5,
     CURLSHE_LAST = 6
 
--- --- curl.h: CURLSHoption ---
+--** Share handle option for `curl_share_setopt()`.
 public constant
     CURLSHOPT_NONE = 0,
     CURLSHOPT_SHARE = 1,
@@ -1083,7 +1086,7 @@ public constant
     CURLSHOPT_USERDATA = 5,
     CURLSHOPT_LAST = 6
 
--- --- curl.h: CURLversion ---
+--** `curl_version_info()` struct age enum.
 public constant
     CURLVERSION_FIRST = 0,
     CURLVERSION_SECOND = 1,
@@ -1099,7 +1102,7 @@ public constant
     CURLVERSION_TWELFTH = 11,
     CURLVERSION_LAST = 12
 
--- --- curl.h defines ---
+--** `CURLVERSION_NOW` and `CURL_VERSION_*` feature bitmask flags.
 public constant
     CURLVERSION_NOW = 11,
     CURL_VERSION_IPV6 = 1,
@@ -1140,12 +1143,12 @@ public constant
     CURLPAUSE_ALL = 5,
     CURLPAUSE_CONT = 0
 
--- --- easy.h defines ---
+--** `struct curl_blob` memory ownership flag (`CURLOPT_*_BLOB`).
 public constant
     CURL_BLOB_NOCOPY = 0,
     CURL_BLOB_COPY = 1
 
--- --- multi.h: CURLMcode ---
+--** Multi interface error code (`CURLMcode`, `CURLM_OK = 0`).
 public constant
     CURLM_CALL_MULTI_PERFORM = -1,
     CURLM_OK = 0,
@@ -1163,20 +1166,20 @@ public constant
     CURLM_UNRECOVERABLE_POLL = 12,
     CURLM_LAST = 13
 
--- --- multi.h defines ---
+--** Legacy `CURLM_*` alias.
 public constant
     CURLM_CALL_MULTI_SOCKET = -1,
     CURLPIPE_NOTHING = 0,
     CURLPIPE_HTTP1 = 1,
     CURLPIPE_MULTIPLEX = 2
 
--- --- multi.h: CURLMSG ---
+--** Multi message queue entry type (`CURLMSG_DONE = 1`).
 public constant
     CURLMSG_NONE = 0,
     CURLMSG_DONE = 1,
     CURLMSG_LAST = 2
 
--- --- multi.h defines ---
+--** Multi poll/socket/pipe wait bitmask (`CURL_WAIT_*`, `CURL_POLL_*`, `CURL_CSELECT_*`, `CURLPIPE_*`).
 public constant
     CURL_WAIT_POLLIN = 1,
     CURL_WAIT_POLLPRI = 2,
@@ -1191,7 +1194,7 @@ public constant
     CURL_CSELECT_OUT = 2,
     CURL_CSELECT_ERR = 4
 
--- --- multi.h: CURLMoption ---
+--** Multi handle option ID for `curl_multi_setopt()`.
 public constant
     CURLMOPT_SOCKETFUNCTION = 20001,
     CURLMOPT_SOCKETDATA = 10002,
@@ -1211,13 +1214,13 @@ public constant
     CURLMOPT_MAX_CONCURRENT_STREAMS = 16,
     CURLMOPT_LASTENTRY = 17
 
--- --- multi.h defines ---
+--** HTTP/2 server push callback return code (`CURL_PUSH_*`).
 public constant
     CURL_PUSH_OK = 0,
     CURL_PUSH_DENY = 1,
     CURL_PUSH_ERROROUT = 2
 
--- --- urlapi.h: CURLUcode ---
+--** URL API error code (`CURLUcode`, `CURLUE_OK = 0`).
 public constant
     CURLUE_OK = 0,
     CURLUE_BAD_HANDLE = 1,
@@ -1253,7 +1256,7 @@ public constant
     CURLUE_TOO_LARGE = 31,
     CURLUE_LAST = 32
 
--- --- urlapi.h: CURLUPart ---
+--** URL component selector for `curl_url_get()` / `curl_url_set()`.
 public constant
     CURLUPART_URL = 0,
     CURLUPART_SCHEME = 1,
@@ -1267,7 +1270,7 @@ public constant
     CURLUPART_FRAGMENT = 9,
     CURLUPART_ZONEID = 10
 
--- --- urlapi.h defines ---
+--** URL API behavior flag bitmask (`curl_url_get()` / `curl_url_set()`).
 public constant
     CURLU_DEFAULT_PORT = 1,
     CURLU_NO_DEFAULT_PORT = 2,
@@ -1286,7 +1289,7 @@ public constant
     CURLU_GET_EMPTY = 16384,
     CURLU_NO_GUESS_SCHEME = 32768
 
--- --- options.h: curl_easytype ---
+--** Option value type returned by `curl_easy_option_*()`.
 public constant
     CURLOT_LONG     = 0,
     CURLOT_VALUES   = 1,
@@ -1298,11 +1301,11 @@ public constant
     CURLOT_BLOB     = 7,
     CURLOT_FUNCTION = 8
 
--- --- options.h defines ---
+--** Flag indicating the option is an alias of another option.
 public constant
     CURLOT_FLAG_ALIAS = 1
 
--- --- header.h defines ---
+--** HTTP header origin bitmask for `curl_easy_header()` / `curl_easy_nextheader()`.
 public constant
     CURLH_HEADER = 1,
     CURLH_TRAILER = 2,
@@ -1310,7 +1313,7 @@ public constant
     CURLH_1XX = 8,
     CURLH_PSEUDO = 16
 
--- --- header.h: CURLHcode ---
+--** Header API error code (`CURLHcode`, `CURLHE_OK = 0`).
 public constant
     CURLHE_OK = 0,
     CURLHE_BADINDEX = 1,
@@ -1321,7 +1324,7 @@ public constant
     CURLHE_BAD_ARGUMENT = 6,
     CURLHE_NOT_BUILT_IN = 7
 
--- --- websockets.h defines ---
+--** WebSocket frame type/mode flag (`curl_ws_send()` / `curl_ws_recv()`).
 public constant
     CURLWS_TEXT = 1,
     CURLWS_BINARY = 2,
@@ -1333,7 +1336,7 @@ public constant
     CURLWS_RAW_MODE = 1,
     CURLWS_NOAUTOPONG = 2
 
--- --- Aliases / Forward Defines ---
+--** Backward-compatibility alias for another `CURLOPT_*` constant.
 public constant
     CURLOPT_ENCODING = 10102,
     CURLOPT_FILE = 10001,

@@ -14,6 +14,17 @@
 --     shared concurrently across OS threads.
 -- =============================================================================
 
+--**
+-- **Layer 2 — Complete Low-Level libcurl Wrapper** (`namespace curl`).
+-- Covers 100% of all 96 exported C functions in `libcurl` (Global, Easy,
+-- Options/Headers, Slist, Multi, Share, MIME, URL API, WebSockets, HTTP/2 Push,
+-- legacy Form/Escape, and `curl_m*printf`), plus synchronous helpers
+-- (`curl_easy_perform_ex`, `curl_easy_get_file`) and thread-safe
+-- `curl_global_init()` / `curl_global_cleanup()` guards.
+-- Re-exports all constants from `curl_constants.e` (`curl_const`).
+--
+-- Thread-safety: individual `CURL*` and `CURLM*` handles must NOT be shared
+-- concurrently across OS threads.
 namespace curl
 
 public include ext/eulibcurl/curl_constants.e
@@ -160,66 +171,66 @@ end function
 
 -- Fields returned by curl_version_info()
 public enum
-    VI_AGE = 1,
-    VI_VERSION,
-    VI_VERSION_NUM,
-    VI_HOST,
-    VI_FEATURES,
-    VI_SSL_VERSION,
-    VI_SSL_VERSION_NUM,
-    VI_LIBZ_VERSION,
-    VI_PROTOCOLS,
-    VI_ARES,
-    VI_ARES_NUM,
-    VI_LIBIDN,
-    VI_ICONV_VER_NUM,
-    VI_LIBSSH_VERSION,
-    VI_BROTLI_VER_NUM,
-    VI_BROTLI_VERSION,
-    VI_NGHTTP2_VER_NUM,
-    VI_NGHTTP2_VERSION,
-    VI_QUIC_VERSION,
-    VI_CAINFO,
-    VI_CAPATH,
-    VI_ZSTD_VER_NUM,
-    VI_ZSTD_VERSION,
-    VI_HYPER_VERSION,
-    VI_GSASL_VERSION,
-    VI_FEATURE_NAMES,
-    VI_RTMP_VERSION
+    VI_AGE = 1,          -- Struct age (`CURLVERSION_*`, e.g., `11` in 8.15.0).
+    VI_VERSION,          -- libcurl version string (e.g., `"8.15.0"`).
+    VI_VERSION_NUM,      -- Hexadecimal version number (e.g., `#080F00`).
+    VI_HOST,             -- Host build triple (e.g., `"x86_64-pc-linux-gnu"`).
+    VI_FEATURES,         -- Compiled feature bitmask (`CURL_VERSION_*`).
+    VI_SSL_VERSION,      -- TLS backend string (e.g., `"OpenSSL/3.5.0"`).
+    VI_SSL_VERSION_NUM,  -- Legacy SSL version number (`0` on modern builds).
+    VI_LIBZ_VERSION,     -- zlib version string.
+    VI_PROTOCOLS,        -- List of supported protocol strings (e.g., `{"http", "https", ...}`).
+    VI_ARES,             -- c-ares version (or `""` with threaded resolver).
+    VI_ARES_NUM,         -- Numeric c-ares version.
+    VI_LIBIDN,           -- IDN library version (if built in).
+    VI_ICONV_VER_NUM,    -- iconv version number (if built in).
+    VI_LIBSSH_VERSION,   -- libssh2 version (if built in).
+    VI_BROTLI_VER_NUM,   -- Numeric Brotli version (if built in).
+    VI_BROTLI_VERSION,   -- Brotli version string (if built in).
+    VI_NGHTTP2_VER_NUM,  -- Numeric nghttp2 version (HTTP/2 support).
+    VI_NGHTTP2_VERSION,  -- nghttp2 version string.
+    VI_QUIC_VERSION,     -- QUIC/HTTP/3 library version (if built in).
+    VI_CAINFO,           -- Compiled-in default CA bundle file path.
+    VI_CAPATH,           -- Compiled-in default CA certificates directory path.
+    VI_ZSTD_VER_NUM,     -- Numeric zstd version (if built in).
+    VI_ZSTD_VERSION,     -- zstd version string (if built in).
+    VI_HYPER_VERSION,    -- hyper HTTP backend version (if built in).
+    VI_GSASL_VERSION,    -- gsasl version (if built in).
+    VI_FEATURE_NAMES,    -- List of enabled feature name strings (e.g., `"HTTP2"`, `"SSL"`).
+    VI_RTMP_VERSION      -- librtmp version string (if built in).
 
 -- Fields returned by curl_easy_option_*()
 public enum
-    EOPT_NAME = 1,
-    EOPT_ID,
-    EOPT_TYPE,
-    EOPT_FLAGS,
-    EOPT_RAW_PTR
+    EOPT_NAME = 1,  -- Option name without `CURLOPT_` prefix (e.g., `"URL"`).
+    EOPT_ID,        -- Numeric `CURLOPT_*` ID (e.g., `10002`).
+    EOPT_TYPE,      -- Value type (`CURLOT_LONG` .. `CURLOT_FUNCTION`).
+    EOPT_FLAGS,     -- Option flags (e.g., `CURLOT_FLAG_ALIAS = 1`).
+    EOPT_RAW_PTR    -- Raw C struct pointer (passed as `prev` to `curl_easy_option_next()`).
 
 -- Fields returned by curl_easy_header() / curl_easy_nextheader()
 public enum
-    HDR_NAME = 1,
-    HDR_VALUE,
-    HDR_AMOUNT,
-    HDR_INDEX,
-    HDR_ORIGIN,
-    HDR_ANCHOR,
-    HDR_RAW_PTR
+    HDR_NAME = 1,  -- HTTP header name.
+    HDR_VALUE,     -- HTTP header value without trailing CRLF.
+    HDR_AMOUNT,    -- Total occurrences of this header name in the response.
+    HDR_INDEX,     -- 0-based index of this specific occurrence.
+    HDR_ORIGIN,    -- Origin bitmask (`CURLH_HEADER`, `CURLH_TRAILER`, etc.).
+    HDR_ANCHOR,    -- Opaque internal libcurl pointer.
+    HDR_RAW_PTR    -- Raw C struct pointer (passed as `prev` to `curl_easy_nextheader()`).
 
 -- Fields returned by curl_multi_info_read()
 public enum
-    MMSG_MSG = 1,
-    MMSG_EASY_HANDLE,
-    MMSG_RESULT,
-    MMSG_QUEUED
+    MMSG_MSG = 1,      -- Message type (`CURLMSG_DONE = 1`).
+    MMSG_EASY_HANDLE,  -- `CURL*` easy handle associated with the message.
+    MMSG_RESULT,       -- Final transfer `CURLcode` (`CURLE_OK = 0` or error).
+    MMSG_QUEUED        -- Remaining messages still queued in the multi handle. 
 
 -- Metadata fields returned by curl_ws_recv() / curl_ws_meta()
 public enum
-    WS_AGE = 1,
-    WS_FLAGS,
-    WS_OFFSET,
-    WS_BYTESLEFT,
-    WS_LEN
+    WS_AGE = 1,    -- Struct version (`0`).
+    WS_FLAGS,      -- Frame flag bitmask (`CURLWS_TEXT`, `CURLWS_BINARY`, `CURLWS_CLOSE`, etc.).
+    WS_OFFSET,     -- Byte offset of the current fragment within the frame (64-bit).
+    WS_BYTESLEFT,  -- Remaining bytes in the frame payload (64-bit).
+    WS_LEN         -- Size of the current delivered chunk (`size_t`).
 
 -- =============================================================================
 -- Per-Easy-Handle allocation management
@@ -387,6 +398,8 @@ public function curl_global_sslset(integer backend_id = -1, sequence backend_nam
     return {rc, backends}
 end function
 
+--**
+-- Configures global libcurl trace logging (e.g., `"all"`, `"tcp,http/2"`). Returns `CURLE_OK` or an error code.
 public function curl_global_trace(sequence config)
     atom cfg_ptr = allocate_string(config)
     integer rc = c_func(fn_global_trace, {cfg_ptr})
@@ -394,10 +407,14 @@ public function curl_global_trace(sequence config)
     return rc
 end function
 
+--**
+-- Returns a human-readable string describing the libcurl version and linked libraries.
 public function curl_version()
     return read_opt_cstr(c_func(fn_version, {}))
 end function
 
+--**
+-- Returns the raw C pointer (`atom`) to `curl_version_info_data`.
 public function curl_version_info_raw(integer age = CURLVERSION_NOW)
     return c_func(fn_version_info, {age})
 end function
@@ -526,12 +543,16 @@ public function curl_version_info(integer age = CURLVERSION_NOW)
     return info
 end function
 
+--**
+-- Frees memory allocated by libcurl itself (safely ignores `0`). Never pass static strings such as `curl_*_strerror()` results.
 public procedure curl_free(atom ptr)
     if ptr != 0 then
         c_proc(pr_free, {ptr})
     end if
 end procedure
 
+--**
+-- Parses an HTTP/RFC date string into a 64-bit Unix timestamp (`atom`), or `-1` if invalid.
 public function curl_getdate(sequence datestr, atom unused_now = 0)
     atom p = allocate_string(datestr)
     atom ts = c_func(fn_getdate, {p, unused_now})
@@ -539,6 +560,8 @@ public function curl_getdate(sequence datestr, atom unused_now = 0)
     return ts
 end function
 
+--**
+-- Reads an environment variable via `curl_getenv()`, freeing the returned C pointer. Returns `""` if unset.
 public function curl_getenv(sequence name)
     atom np = allocate_string(name)
     atom rp = c_func(fn_getenv, {np})
@@ -551,6 +574,8 @@ public function curl_getenv(sequence name)
     return res
 end function
 
+--**
+-- Case-insensitive string equality (`1` if equal, `0` otherwise).
 public function curl_strequal(sequence s1, sequence s2)
     atom p1 = allocate_string(s1)
     atom p2 = allocate_string(s2)
@@ -560,6 +585,8 @@ public function curl_strequal(sequence s1, sequence s2)
     return res
 end function
 
+--**
+-- Case-insensitive prefix equality up to `max_len` bytes (`1` if equal, `0` otherwise).
 public function curl_strnequal(sequence s1, sequence s2, atom max_len)
     atom p1 = allocate_string(s1)
     atom p2 = allocate_string(s2)
@@ -577,6 +604,8 @@ constant
     fn_slist_append   = cdecl_link_func("curl_slist_append", {C_POINTER, C_POINTER}, C_POINTER),
     pr_slist_free_all = cdecl_link_proc("curl_slist_free_all", {C_POINTER})
 
+--**
+-- Appends `item` to `slist` (pass `0` to start a new list). Returns the new head pointer or `0` on out-of-memory.
 public function curl_slist_append(atom slist, sequence item)
     atom sp = allocate_string(item)
     atom res = c_func(fn_slist_append, {slist, sp})
@@ -584,12 +613,16 @@ public function curl_slist_append(atom slist, sequence item)
     return res
 end function
 
+--**
+-- Frees an entire `curl_slist` linked list (safely ignores `0`).
 public procedure curl_slist_free_all(atom slist)
     if slist != 0 then
         c_proc(pr_slist_free_all, {slist})
     end if
 end procedure
 
+--**
+-- Creates a `curl_slist` from a Euphoria sequence of strings. Cleans up and returns `0` if any allocation fails.
 public function curl_slist_from_sequence(sequence items)
     atom slist = 0
     for i = 1 to length(items) do
@@ -603,6 +636,8 @@ public function curl_slist_from_sequence(sequence items)
     return slist
 end function
 
+--**
+-- Converts a `curl_slist*` into a Euphoria sequence of strings without freeing the original list.
 public function curl_slist_to_sequence(atom slist)
     sequence res = {}
     atom cur = slist
@@ -638,10 +673,14 @@ constant
     fn_easy_ssls_import = cdecl_link_func("curl_easy_ssls_import",
         {C_POINTER, C_POINTER, C_POINTER, C_POINTER, C_POINTER, C_POINTER}, C_INT)
 
+--**
+-- Creates and returns a new `CURL*` easy handle (`atom`), or `0` on failure.
 public function curl_easy_init()
     return c_func(fn_easy_init, {})
 end function
 
+--**
+-- Closes the easy handle and frees all buffers tracked for it. Safely ignores `0`.
 public procedure curl_easy_cleanup(atom curl)
     if curl != 0 then
         c_proc(pr_easy_cleanup, {curl})
@@ -649,6 +688,8 @@ public procedure curl_easy_cleanup(atom curl)
     end if
 end procedure
 
+--**
+-- Resets all handle options to defaults (preserving connection cache) and frees tracked buffers.
 public procedure curl_easy_reset(atom curl)
     if curl != 0 then
         c_proc(pr_easy_reset, {curl})
@@ -656,6 +697,8 @@ public procedure curl_easy_reset(atom curl)
     end if
 end procedure
 
+--**
+-- Duplicates an easy handle along with its configured options. Returns the new handle (or `0` on failure).
 public function curl_easy_duphandle(atom curl)
     return c_func(fn_easy_duphandle, {curl})
 end function
@@ -720,6 +763,8 @@ public function curl_easy_setopt(atom curl, integer opt, object param)
     return c_func(fn_easy_setopt_ptr, {curl, opt, param})
 end function
 
+--**
+-- Executes a transfer **synchronously (blocking)** until completion. Returns `CURLcode`.
 public function curl_easy_perform(atom curl)
     return c_func(fn_easy_perform, {curl})
 end function
@@ -774,10 +819,14 @@ public function curl_easy_getinfo(atom curl, integer info)
     return {rc, val}
 end function
 
+--**
+-- Pauses or resumes receive/send (`CURLPAUSE_ALL`, `CURLPAUSE_RECV`, `CURLPAUSE_SEND`, `CURLPAUSE_CONT`). Returns `CURLcode`.
 public function curl_easy_pause(atom curl, integer bitmask)
     return c_func(fn_easy_pause, {curl, bitmask})
 end function
 
+--**
+-- Binary-safe URL-encoding preserving embedded NUL bytes. Frees the internal libcurl buffer automatically.
 public function curl_easy_escape(atom curl, sequence text)
     integer n = length(text)
     if n = 0 then
@@ -795,6 +844,8 @@ public function curl_easy_escape(atom curl, sequence text)
     return res
 end function
 
+--**
+-- Binary-safe URL-decoding preserving embedded NUL bytes. Frees the internal libcurl buffer automatically.
 public function curl_easy_unescape(atom curl, sequence text)
     integer n = length(text)
     if n = 0 then
@@ -868,18 +919,26 @@ public function curl_easy_send(atom curl, sequence data)
     return {rc, nsent}
 end function
 
+--**
+-- Converts a `CURLcode` (`CURLE_*`) into a human-readable error message string.
 public function curl_easy_strerror(integer err_code)
     return read_opt_cstr(c_func(fn_easy_strerror, {err_code}))
 end function
 
+--**
+-- Sends connection upkeep frames (e.g., HTTP/2 PING) on idle connections. Returns `CURLcode`.
 public function curl_easy_upkeep(atom curl)
     return c_func(fn_easy_upkeep, {curl})
 end function
 
+--**
+-- Iterates over cached TLS sessions/tickets via `export_cb` (created with `curl_callback()`). Returns `CURLcode`.
 public function curl_easy_ssls_export(atom curl, atom export_cb, atom userptr = 0)
     return c_func(fn_easy_ssls_export, {curl, export_cb, userptr})
 end function
 
+--**
+-- Imports a previously exported TLS session/ticket into the handle (or associated `share`). Returns `CURLcode`.
 public function curl_easy_ssls_import(atom curl, sequence session_key,
         sequence shmac, sequence sdata)
     atom key_ptr = allocate_string(session_key)
@@ -930,10 +989,14 @@ function decode_easyoption(atom p)
     return {name, id, typ, flags, p}
 end function
 
+--**
+-- Looks up `CURLOPT_*` metadata by numeric ID. Returns a sequence indexed by `EOPT_*` or `{}`.
 public function curl_easy_option_by_id(integer id)
     return decode_easyoption(c_func(fn_easy_option_by_id, {id}))
 end function
 
+--**
+-- Looks up option metadata by name without the `CURLOPT_` prefix (e.g., `"URL"`). Returns `EOPT_*` sequence or `{}`.
 public function curl_easy_option_by_name(sequence name)
     atom np = allocate_string(name)
     atom p = c_func(fn_easy_option_by_name, {np})
@@ -1043,10 +1106,14 @@ constant
     fn_multi_strerror       = cdecl_link_func("curl_multi_strerror", {C_INT}, C_POINTER),
     fn_multi_get_handles    = cdecl_link_func("curl_multi_get_handles", {C_POINTER}, C_POINTER)
 
+--**
+-- Creates a `CURLM*` multi handle (`atom`), or `0` on failure.
 public function curl_multi_init()
     return c_func(fn_multi_init, {})
 end function
 
+--**
+-- Cleans up the multi handle and returns `CURLMcode`.
 public function curl_multi_cleanup(atom multi)
     if multi = 0 then
         return CURLM_BAD_HANDLE
@@ -1054,10 +1121,14 @@ public function curl_multi_cleanup(atom multi)
     return c_func(fn_multi_cleanup, {multi})
 end function
 
+--**
+-- Attaches an easy handle to `multi`. Returns `CURLMcode`.
 public function curl_multi_add_handle(atom multi, atom easy)
     return c_func(fn_multi_add_handle, {multi, easy})
 end function
 
+--**
+-- Detaches an easy handle from `multi`. Returns `CURLMcode`.
 public function curl_multi_remove_handle(atom multi, atom easy)
     return c_func(fn_multi_remove_handle, {multi, easy})
 end function
@@ -1112,6 +1183,8 @@ public function curl_multi_waitfds(atom multi, atom ufds_ptr = 0, integer ufds_s
     return {rc, count}
 end function
 
+--**
+-- Wakes a blocked `curl_multi_poll()` call immediately. Returns `CURLMcode`.
 public function curl_multi_wakeup(atom multi)
     return c_func(fn_multi_wakeup, {multi})
 end function
@@ -1136,6 +1209,8 @@ public function curl_multi_info_read(atom multi)
     return {msg_type, easy_handle, result, queued}
 end function
 
+--**
+-- Configures `CURLMOPT_*` options (`C_LONGLONG`, `C_LONG`, or `C_POINTER`/string). Returns `CURLMcode`.
 public function curl_multi_setopt(atom multi, integer opt, object param)
     if opt >= 30000 and opt < 40000 then
         return c_func(fn_multi_setopt_offt, {multi, opt, param})
@@ -1152,6 +1227,8 @@ public function curl_multi_setopt(atom multi, integer opt, object param)
     end if
 end function
 
+--**
+-- Queries recommended maximum wait time in milliseconds (`-1` if no timer pending). Returns `{CURLMcode, timeout_ms}`.
 public function curl_multi_timeout(atom multi)
     atom tp = allocate(PTR_SIZE)
     poke_long(tp, -1)
@@ -1161,6 +1238,8 @@ public function curl_multi_timeout(atom multi)
     return {rc, timeout_ms}
 end function
 
+--**
+-- Populates native `fd_set` structures for `select()`. Returns `{CURLMcode, max_fd}`.
 public function curl_multi_fdset(atom multi, atom read_fd_set, atom write_fd_set, atom exc_fd_set)
     atom maxfd_ptr = allocate(4)
     poke4(maxfd_ptr, -1)
@@ -1170,6 +1249,8 @@ public function curl_multi_fdset(atom multi, atom read_fd_set, atom write_fd_set
     return {rc, maxfd}
 end function
 
+--**
+-- Legacy socket-event API. Returns `{CURLMcode, running_handles}`.
 public function curl_multi_socket(atom multi, atom sock)
     atom rp = allocate(4)
     poke4(rp, 0)
@@ -1179,6 +1260,8 @@ public function curl_multi_socket(atom multi, atom sock)
     return {rc, running}
 end function
 
+--**
+-- Event-driven socket notification (`CURL_CSELECT_*` or `CURL_SOCKET_TIMEOUT`). Returns `{CURLMcode, running_handles}`.
 public function curl_multi_socket_action(atom multi, atom sock, integer ev_bitmask)
     atom rp = allocate(4)
     poke4(rp, 0)
@@ -1188,6 +1271,8 @@ public function curl_multi_socket_action(atom multi, atom sock, integer ev_bitma
     return {rc, running}
 end function
 
+--**
+-- Legacy API triggering action on all multi sockets. Returns `{CURLMcode, running_handles}`.
 public function curl_multi_socket_all(atom multi)
     atom rp = allocate(4)
     poke4(rp, 0)
@@ -1197,10 +1282,14 @@ public function curl_multi_socket_all(atom multi)
     return {rc, running}
 end function
 
+--**
+-- Associates a user pointer with a socket in the `socket_action` model. Returns `CURLMcode`.
 public function curl_multi_assign(atom multi, atom sock, atom sockptr)
     return c_func(fn_multi_assign, {multi, sock, sockptr})
 end function
 
+--**
+-- Converts a `CURLM_*` code to a descriptive error string.
 public function curl_multi_strerror(integer err_code)
     return read_opt_cstr(c_func(fn_multi_strerror, {err_code}))
 end function
@@ -1235,10 +1324,14 @@ constant
     fn_share_setopt_ptr  = cdecl_link_func("curl_share_setopt", {C_POINTER, C_INT, C_POINTER}, C_INT),
     fn_share_strerror    = cdecl_link_func("curl_share_strerror", {C_INT}, C_POINTER)
 
+--**
+-- Creates a `CURLSH*` share handle (`atom`) for sharing DNS, cookies, or TLS sessions across handles.
 public function curl_share_init()
     return c_func(fn_share_init, {})
 end function
 
+--**
+-- Frees the share handle and returns `CURLSHcode`.
 public function curl_share_cleanup(atom share)
     if share = 0 then
         return CURLSHE_INVALID
@@ -1246,6 +1339,8 @@ public function curl_share_cleanup(atom share)
     return c_func(fn_share_cleanup, {share})
 end function
 
+--**
+-- Configures `CURLSHOPT_*` options (`SHARE`, `UNSHARE`, `LOCKFUNC`, `UNLOCKFUNC`, `USERDATA`). Returns `CURLSHcode`.
 public function curl_share_setopt(atom share, integer opt, atom param)
     if opt = CURLSHOPT_SHARE or opt = CURLSHOPT_UNSHARE then
         return c_func(fn_share_setopt_long, {share, opt, param})
@@ -1253,6 +1348,8 @@ public function curl_share_setopt(atom share, integer opt, atom param)
     return c_func(fn_share_setopt_ptr, {share, opt, param})
 end function
 
+--**
+-- Converts a `CURLSHE_*` code to a descriptive error string.
 public function curl_share_strerror(integer err_code)
     return read_opt_cstr(c_func(fn_share_strerror, {err_code}))
 end function
@@ -1276,20 +1373,28 @@ constant
     fn_mime_headers  = cdecl_link_func("curl_mime_headers", {C_POINTER, C_POINTER, C_INT}, C_INT),
     fn_mime_subparts = cdecl_link_func("curl_mime_subparts", {C_POINTER, C_POINTER}, C_INT)
 
+--**
+-- Creates a `curl_mime` multipart structure associated with `curl`. Returns `atom` (or `0`).
 public function curl_mime_init(atom curl)
     return c_func(fn_mime_init, {curl})
 end function
 
+--**
+-- Frees a `curl_mime` object and all its parts/subparts (safely ignores `0`).
 public procedure curl_mime_free(atom mime)
     if mime != 0 then
         c_proc(pr_mime_free, {mime})
     end if
 end procedure
 
+--**
+-- Adds a new empty part to `mime` and returns its handle (`atom`).
 public function curl_mime_addpart(atom mime)
     return c_func(fn_mime_addpart, {mime})
 end function
 
+--**
+-- Sets the field name of a MIME part. Returns `CURLcode`.
 public function curl_mime_name(atom part, sequence name)
     atom p = allocate_string(name)
     integer rc = c_func(fn_mime_name, {part, p})
@@ -1311,11 +1416,15 @@ public function curl_mime_data(atom part, sequence data)
     return rc
 end function
 
+--**
+-- Streams MIME part data via C callbacks (`datasize` is `C_LONGLONG`; pass `-1` if unknown). Returns `CURLcode`.
 public function curl_mime_data_cb(atom part, atom datasize, atom readfunc,
         atom seekfunc = 0, atom freefunc = 0, atom arg = 0)
     return c_func(fn_mime_data_cb, {part, datasize, readfunc, seekfunc, freefunc, arg})
 end function
 
+--**
+-- Attaches a file on disk as MIME part content. Returns `CURLcode`.
 public function curl_mime_filedata(atom part, sequence filename)
     atom p = allocate_string(filename)
     integer rc = c_func(fn_mime_filedata, {part, p})
@@ -1323,6 +1432,8 @@ public function curl_mime_filedata(atom part, sequence filename)
     return rc
 end function
 
+--**
+-- Sets the remote `filename="..."` attribute (pass `0` to clear). Returns `CURLcode`.
 public function curl_mime_filename(atom part, object filename)
     if atom(filename) and filename = 0 then
         return c_func(fn_mime_filename, {part, 0})
@@ -1333,6 +1444,8 @@ public function curl_mime_filename(atom part, object filename)
     return rc
 end function
 
+--**
+-- Sets the MIME part `Content-Type` header (or `0` to clear). Returns `CURLcode`.
 public function curl_mime_type(atom part, object mimetype)
     if atom(mimetype) and mimetype = 0 then
         return c_func(fn_mime_type, {part, 0})
@@ -1343,6 +1456,8 @@ public function curl_mime_type(atom part, object mimetype)
     return rc
 end function
 
+--**
+-- Sets `Content-Transfer-Encoding` (`"base64"`, `"quoted-printable"`, `"binary"`, or `0`). Returns `CURLcode`.
 public function curl_mime_encoder(atom part, object encoding)
     if atom(encoding) and encoding = 0 then
         return c_func(fn_mime_encoder, {part, 0})
@@ -1353,10 +1468,14 @@ public function curl_mime_encoder(atom part, object encoding)
     return rc
 end function
 
+--**
+-- Attaches custom headers (`curl_slist`) to a MIME part. If `take_ownership = 1`, `curl_mime_free()` frees the list.
 public function curl_mime_headers(atom part, atom headers_slist, integer take_ownership = 0)
     return c_func(fn_mime_headers, {part, headers_slist, take_ownership})
 end function
 
+--**
+-- Nests another `curl_mime` object as multipart subparts. Returns `CURLcode`.
 public function curl_mime_subparts(atom part, atom subparts_mime)
     return c_func(fn_mime_subparts, {part, subparts_mime})
 end function
@@ -1373,16 +1492,22 @@ constant
     fn_url_set      = cdecl_link_func("curl_url_set", {C_POINTER, C_INT, C_POINTER, C_UINT}, C_INT),
     fn_url_strerror = cdecl_link_func("curl_url_strerror", {C_INT}, C_POINTER)
 
+--**
+-- Creates a `CURLU*` URL parser/builder handle (`atom`), or `0`.
 public function curl_url()
     return c_func(fn_url, {})
 end function
 
+--**
+-- Frees a `CURLU*` handle (safely ignores `0`).
 public procedure curl_url_cleanup(atom url_handle)
     if url_handle != 0 then
         c_proc(pr_url_cleanup, {url_handle})
     end if
 end procedure
 
+--**
+-- Duplicates a `CURLU*` handle with all parsed URL parts.
 public function curl_url_dup(atom url_handle)
     return c_func(fn_url_dup, {url_handle})
 end function
@@ -1418,6 +1543,8 @@ public function curl_url_set(atom url_handle, integer what, object part, atom fl
     return rc
 end function
 
+--**
+-- Converts a `CURLUE_*` code to a descriptive error string.
 public function curl_url_strerror(integer err_code)
     return read_opt_cstr(c_func(fn_url_strerror, {err_code}))
 end function
@@ -1492,6 +1619,8 @@ public function curl_ws_send(atom curl, sequence data, atom flags = CURLWS_TEXT,
     return {rc, nsent}
 end function
 
+--**
+-- Returns `WS_*` metadata (or `{}`) for the current WebSocket frame.
 public function curl_ws_meta(atom curl)
     return decode_ws_frame(c_func(fn_ws_meta, {curl}))
 end function
@@ -1504,10 +1633,14 @@ constant
     fn_pushheader_bynum  = cdecl_link_func("curl_pushheader_bynum", {C_POINTER, C_POINTER}, C_POINTER),
     fn_pushheader_byname = cdecl_link_func("curl_pushheader_byname", {C_POINTER, C_POINTER}, C_POINTER)
 
+--**
+-- Returns HTTP/2 Server Push header `num` (0-based) as a string (`""` if invalid).
 public function curl_pushheader_bynum(atom push_headers, atom num)
     return read_opt_cstr(c_func(fn_pushheader_bynum, {push_headers, num}))
 end function
 
+--**
+-- Returns the value of HTTP/2 Server Push header `name` (`""` if absent).
 public function curl_pushheader_byname(atom push_headers, sequence name)
     atom np = allocate_string(name)
     atom rp = c_func(fn_pushheader_byname, {push_headers, np})
@@ -1583,16 +1716,22 @@ public function curl_formadd(atom first_pp, atom last_pp, sequence pairs)
     return rc
 end function
 
+--**
+-- Legacy API: frees a list built by `curl_formadd()`. Prefer `curl_mime_*`.
 public procedure curl_formfree(atom form)
     if form != 0 then
         c_proc(pr_formfree, {form})
     end if
 end procedure
 
+--**
+-- Legacy API: serializes a `curl_formadd` form via `append_cb`. Returns `0` on success.
 public function curl_formget(atom form, atom arg, atom append_cb)
     return c_func(fn_formget, {form, arg, append_cb})
 end function
 
+--**
+-- Legacy URL-encoding (prefer `curl_easy_escape()` for binary safety). Calls `curl_free()` automatically.
 public function curl_escape(sequence text)
     integer n = length(text)
     if n = 0 then
@@ -1610,6 +1749,8 @@ public function curl_escape(sequence text)
     return res
 end function
 
+--**
+-- Legacy URL-decoding up to the first NUL byte (prefer `curl_easy_unescape()` for binary safety).
 public function curl_unescape(sequence text)
     integer n = length(text)
     if n = 0 then
@@ -1646,6 +1787,8 @@ constant
 
 constant FMT_STR_PTR = allocate_string("%s")
 
+--**
+-- Prints `text` to `stdout` via libcurl's `mprintf`. In Euphoria, prefer native `printf()`.
 public function curl_mprintf(sequence text)
     atom tp = allocate_string(text)
     integer rc = c_func(fn_mprintf, {FMT_STR_PTR, tp})
@@ -1653,6 +1796,8 @@ public function curl_mprintf(sequence text)
     return rc
 end function
 
+--**
+-- Prints `text` to a C `FILE*` via libcurl's `mfprintf`.
 public function curl_mfprintf(atom c_file_ptr, sequence text)
     atom tp = allocate_string(text)
     integer rc = c_func(fn_mfprintf, {c_file_ptr, FMT_STR_PTR, tp})
@@ -1660,6 +1805,8 @@ public function curl_mfprintf(atom c_file_ptr, sequence text)
     return rc
 end function
 
+--**
+-- Writes `text` into C buffer `out_buf` via libcurl's `msprintf`.
 public function curl_msprintf(atom out_buf, sequence text)
     atom tp = allocate_string(text)
     integer rc = c_func(fn_msprintf, {out_buf, FMT_STR_PTR, tp})
@@ -1667,6 +1814,8 @@ public function curl_msprintf(atom out_buf, sequence text)
     return rc
 end function
 
+--**
+-- Writes up to `max_len` bytes into C buffer `out_buf` via libcurl's `msnprintf`.
 public function curl_msnprintf(atom out_buf, atom max_len, sequence text)
     atom tp = allocate_string(text)
     integer rc = c_func(fn_msnprintf, {out_buf, max_len, FMT_STR_PTR, tp})
@@ -1674,6 +1823,8 @@ public function curl_msnprintf(atom out_buf, atom max_len, sequence text)
     return rc
 end function
 
+--**
+-- Formats `text` via libcurl and returns a Euphoria string (calls `curl_free()` automatically).
 public function curl_maprintf(sequence text)
     atom tp = allocate_string(text)
     atom rp = c_func(fn_maprintf, {FMT_STR_PTR, tp})
@@ -1686,6 +1837,8 @@ public function curl_maprintf(sequence text)
     return res
 end function
 
+--**
+-- Raw `va_list` variant of `curl_mprintf()` writing to `stdout`.
 public function curl_mvprintf(sequence fmt, atom va_args_ptr = 0)
     atom fp = allocate_string(fmt)
     integer rc = c_func(fn_mvprintf, {fp, va_args_ptr})
@@ -1693,6 +1846,8 @@ public function curl_mvprintf(sequence fmt, atom va_args_ptr = 0)
     return rc
 end function
 
+--**
+-- Raw `va_list` variant of `curl_mfprintf()` writing to a C `FILE*`.
 public function curl_mvfprintf(atom c_file_ptr, sequence fmt, atom va_args_ptr = 0)
     atom fp = allocate_string(fmt)
     integer rc = c_func(fn_mvfprintf, {c_file_ptr, fp, va_args_ptr})
@@ -1700,6 +1855,8 @@ public function curl_mvfprintf(atom c_file_ptr, sequence fmt, atom va_args_ptr =
     return rc
 end function
 
+--**
+-- Raw `va_list` variant of `curl_msprintf()` writing to `out_buf`.
 public function curl_mvsprintf(atom out_buf, sequence fmt, atom va_args_ptr = 0)
     atom fp = allocate_string(fmt)
     integer rc = c_func(fn_mvsprintf, {out_buf, fp, va_args_ptr})
@@ -1707,6 +1864,8 @@ public function curl_mvsprintf(atom out_buf, sequence fmt, atom va_args_ptr = 0)
     return rc
 end function
 
+--**
+-- Raw `va_list` bounded variant of `curl_msnprintf()`.
 public function curl_mvsnprintf(atom out_buf, atom max_len, sequence fmt, atom va_args_ptr = 0)
     atom fp = allocate_string(fmt)
     integer rc = c_func(fn_mvsnprintf, {out_buf, max_len, fp, va_args_ptr})
@@ -1714,6 +1873,8 @@ public function curl_mvsnprintf(atom out_buf, atom max_len, sequence fmt, atom v
     return rc
 end function
 
+--**
+-- Raw `va_list` allocating variant returning a Euphoria string (calls `curl_free()` automatically).
 public function curl_mvaprintf(sequence fmt, atom va_args_ptr = 0)
     atom fp = allocate_string(fmt)
     atom rp = c_func(fn_mvaprintf, {fp, va_args_ptr})

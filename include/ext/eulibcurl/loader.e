@@ -9,6 +9,10 @@
 --
 -- Thread-safety note: never calls SetDllDirectoryW (global mutable state).
 
+--**
+-- **Portable shared-library and CA bundle loader** (`namespace eulibcurl_loader`).
+-- Resolves `libcurl.so.4` / `libcurl.dll` and `cacert.pem` without mutating
+-- process-global DLL search state (`SetDllDirectoryW` is never called).
 namespace eulibcurl_loader
 
 include std/dll.e

@@ -10,11 +10,22 @@ Extensão oficial de rede **libcurl** para o **[Threaded Euphoria](https://githu
 
 ---
 
+## Camadas da API
+
+| Camada | Módulo | Namespace / Acesso | Descrição |
+| :--- | :--- | :--- | :--- |
+| **Camada 1 — Simples** | `http.e` | `http_*`, `HTTP_*` (via `eulibcurl.e`) | GET/POST/JSON/download sem boilerplate, defaults seguros e retorno em sequence pura. |
+| **Camada 2 — Threaded (Paralela)** | `euLibCurlThreaded.ew` | `curl_pool_*` (via `eulibcurl.e`) | Pools em threads OS reais com `progress_chan` (throttle), cancelamento e isolamento de falhas. |
+| **Camada 2 — Async Cooperativo** | `euLibCurlAsync.ew` | `curl_async:*` | `curl_multi` não-bloqueante em thread única, fila FIFO, pause/resume/cancel e `std/task.e`. |
+| **Camada 2 — Completa (Baixo Nível)** | `euLibCurl.ew` + `curl_constants.e` | `curl:*` | 100% dos 96 exports C da `libcurl` e 1.139 constantes. |
+
+---
+
 ## Documentação
 
 | Documento | Conteúdo |
 |---|---|
-| **[Documentação do Bundle (`docs/ext/eulibcurl/README.md`)](docs/ext/eulibcurl/README.md)** | Visão geral unificada do Bundle, [`API.md`](docs/ext/eulibcurl/API.md) (157 rotinas, 1.240 constantes) e [`THREADING.md`](docs/ext/eulibcurl/THREADING.md). |
+| **[Documentação do Bundle (`docs/ext/eulibcurl/README.md`)](docs/ext/eulibcurl/README.md)** | Visão geral unificada do Bundle, [`API.md`](docs/ext/eulibcurl/API.md) (166 rotinas, 1.240 constantes) e [`THREADING.md`](docs/ext/eulibcurl/THREADING.md). |
 | **[Referência da Biblioteca Principal (`docs/pt-BR/API_EULIBCURL.md`)](docs/pt-BR/API_EULIBCURL.md)** | Wrapper principal (`euLibCurl.ew`, `namespace curl`), 96/96 exports, 5 enums estruturados (`VI_*`, `EOPT_*`, `HDR_*`, `MMSG_*`, `WS_*`), init/cleanup global thread-safe e `curl_constants.e` (`namespace curl_const`). |
 | **[Referência da Biblioteca Assíncrona (`docs/pt-BR/API_ASYNC.md`)](docs/pt-BR/API_ASYNC.md)** | Sub-biblioteca `curl_multi` não-bloqueante (`euLibCurlAsync.ew`, `namespace curl_async`), fila FIFO (`max_concurrent`), criação lazy de `output_file`, callbacks e integração cooperativa com `std/task.e`. |
 | **[Demos (`demo/ext/eulibcurl/README.md`)](demo/ext/eulibcurl/README.md)** | Exemplos executáveis progressivos. |

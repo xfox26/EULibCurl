@@ -10,11 +10,22 @@ Official **libcurl** networking extension for **[Threaded Euphoria](https://gith
 
 ---
 
+## API Layers
+
+| Layer | Module | Namespace / Access | Description |
+| :--- | :--- | :--- | :--- |
+| **Layer 1 — Simple** | `http.e` | `http_*`, `HTTP_*` (via `eulibcurl.e`) | Zero-boilerplate GET/POST/JSON/download with safe defaults and pure-sequence responses. |
+| **Layer 2 — Threaded** | `euLibCurlThreaded.ew` | `curl_pool_*` (via `eulibcurl.e`) | Parallel OS-thread worker pools with throttled `progress_chan`, cancellation, and fault isolation. |
+| **Layer 2 — Cooperative Async** | `euLibCurlAsync.ew` | `curl_async:*` | Single-thread non-blocking `curl_multi`, FIFO queue, pause/resume/cancel, `std/task.e`. |
+| **Layer 2 — Complete Low-Level** | `euLibCurl.ew` + `curl_constants.e` | `curl:*` | Full access to all 96 `libcurl` C exports and 1,139 constants. |
+
+---
+
 ## Documentation
 
 | Document | Contents |
 |---|---|
-| **[Bundle Docs (`docs/ext/eulibcurl/README.md`)](docs/ext/eulibcurl/README.md)** | Unified Bundle overview, auto-generated [`API.md`](docs/ext/eulibcurl/API.md) (157 routines, 1,240 constants), and [`THREADING.md`](docs/ext/eulibcurl/THREADING.md). |
+| **[Bundle Docs (`docs/ext/eulibcurl/README.md`)](docs/ext/eulibcurl/README.md)** | Unified Bundle overview, auto-generated [`API.md`](docs/ext/eulibcurl/API.md) (166 routines, 1,240 constants), and [`THREADING.md`](docs/ext/eulibcurl/THREADING.md). |
 | **[Core Library Reference (`docs/API_EULIBCURL.md`)](docs/API_EULIBCURL.md)** | Core wrapper (`euLibCurl.ew`, `namespace curl`), all 96 exports, 5 structured enums (`VI_*`, `EOPT_*`, `HDR_*`, `MMSG_*`, `WS_*`), thread-safe global init/cleanup, and `curl_constants.e` (`namespace curl_const`). |
 | **[Async Sub-Library Reference (`docs/API_ASYNC.md`)](docs/API_ASYNC.md)** | Non-blocking `curl_multi` sub-library (`euLibCurlAsync.ew`, `namespace curl_async`), FIFO concurrency queue (`max_concurrent`), lazy `output_file` creation, callbacks, and cooperative `std/task.e` integration. |
 | **[Demos (`demo/ext/eulibcurl/README.md`)](demo/ext/eulibcurl/README.md)** | Progressive runnable examples. |

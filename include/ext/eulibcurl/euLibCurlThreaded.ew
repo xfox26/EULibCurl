@@ -9,6 +9,13 @@
 --   - Per-request fault isolation (a failed request never crashes the pool).
 -- =============================================================================
 
+--**
+-- **Layer 2 — Native Multithreaded Worker Pools** (`namespace curl_threaded`).
+-- Runs parallel HTTP GET, generic requests, and lazy-created disk downloads
+-- across real 1:1 OS threads via `std/thread.e`, with dedicated `CURL*` handles
+-- per request, throttled `progress_chan` updates (~100 ms, guaranteeing start
+-- and finish), cooperative cancellation (`cancel_flag`, `cancel_token`,
+-- `cancel_chan`), and per-request fault isolation.
 namespace curl_threaded
 
 public include ext/eulibcurl/http.e as http
