@@ -200,7 +200,7 @@ function canceller(atom flag)
 end function
 atom ctid = thread_create(routine_id("canceller"), {cflag}, 1)
 sequence r_cancel_flag = http_get(base_url & "/delay?ms=1500", {{"cancel_flag", cflag}})
-{} = thread_join(ctid)
+thread_join(ctid)
 shared_destroy(cflag)
 test_equal("cancel_flag aborted request", 0, r_cancel_flag[HTTP_OK])
 test_equal("cancel_flag CURL_CODE == CURLE_ABORTED_BY_CALLBACK",
@@ -215,7 +215,7 @@ function chan_canceller(atom ch)
 end function
 atom cctid = thread_create(routine_id("chan_canceller"), {cch}, 1)
 sequence r_cancel_chan = http_get(base_url & "/delay?ms=1500", {{"cancel_chan", cch}})
-{} = thread_join(cctid)
+thread_join(cctid)
 chan_destroy(cch)
 test_equal("cancel_chan aborted request", 0, r_cancel_chan[HTTP_OK])
 test_equal("cancel_chan CURL_CODE == CURLE_ABORTED_BY_CALLBACK",

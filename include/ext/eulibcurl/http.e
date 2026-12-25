@@ -192,7 +192,7 @@ procedure emit_progress(atom prog_chan, object req_id, atom dl_now, atom dl_tota
         return
     end if
     sequence msg = {req_id, dl_now, dl_total, ul_now, ul_total}
-    {} = chan_try_send(prog_chan, msg)
+    chan_try_send(prog_chan, msg)
 end procedure
 
 function http_open_output_file(sequence path, atom resume_from)
