@@ -1,5 +1,5 @@
 -- =============================================================================
--- t_eulibcurl.e - Unit and integration tests for EULibCurl (Threaded Euphoria)
+-- t_eulibcurl.e - Unit and integration tests for EULibCurl (Euphoria MT)
 --
 -- Usage:
 --   eui tests/t_eulibcurl.e [LOCAL_BASE_URL]

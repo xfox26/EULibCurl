@@ -1,6 +1,6 @@
 # EULibCurl
 
-Official **libcurl** networking extension for **Threaded Euphoria**, providing HTTP/1.1, HTTP/2, TLS (OpenSSL 3.5.0), zlib compression, WebSockets, MIME, URL API, and native OS-thread worker pools.
+Official **libcurl** networking extension for **Euphoria MT**, providing HTTP/1.1, HTTP/2, TLS (OpenSSL 3.5.0), zlib compression, WebSockets, MIME, URL API, and native OS-thread worker pools.
 
 ## API Layers (Progressive Disclosure)
 

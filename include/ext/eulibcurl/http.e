@@ -1,5 +1,5 @@
 -- =============================================================================
--- http.e - Simple Layer 1 ("Euphoria style") HTTP API for Threaded Euphoria
+-- http.e - Simple Layer 1 ("Euphoria style") HTTP API for Euphoria MT
 --
 -- Thread-safe by design:
 --   - Ensures `curl_global_init(CURL_GLOBAL_ALL)` runs once safely.
@@ -84,7 +84,7 @@ enum
     CTX_CANCELLED,
     CTX_SIZE
 
--- Per-OS-thread active transfer stack (isolated by Threaded Euphoria TLS heap).
+-- Per-OS-thread active transfer stack (isolated by Euphoria MT TLS heap).
 sequence g_ctx_stack = {}
 
 function kv_set(sequence kv, sequence key, object val)

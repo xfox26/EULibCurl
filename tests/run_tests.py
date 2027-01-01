@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Self-contained local HTTP test server and runner for EULibCurl (Threaded Euphoria).
+Self-contained local HTTP test server and runner for EULibCurl (Euphoria MT).
 
 Usage (from the repository root):
     python3 tests/run_tests.py
@@ -145,7 +145,7 @@ def find_tool(name, explicit=None):
     ):
         if os.path.exists(candidate):
             return candidate
-    raise RuntimeError(f"Threaded Euphoria tool '{name}' not found in PATH.")
+    raise RuntimeError(f"Euphoria MT tool '{name}' not found in PATH.")
 
 
 def parse_summary(log_path):
@@ -206,8 +206,8 @@ def run_suite_euc(euc, repo_root, test_file, extra, log_path, eudir=None, lib=No
 def main():
     parser = argparse.ArgumentParser(description="EULibCurl test runner")
     parser.add_argument("--mode", choices=("eui", "euc", "both"), default="eui")
-    parser.add_argument("--eui", default=None, help="Path to Threaded Euphoria eui")
-    parser.add_argument("--euc", default=None, help="Path to Threaded Euphoria euc")
+    parser.add_argument("--eui", default=None, help="Path to Euphoria MT eui")
+    parser.add_argument("--euc", default=None, help="Path to Euphoria MT euc")
     parser.add_argument("--eudir", default=None, help="Optional -eudir path for euc")
     parser.add_argument("--lib", default=None, help="Optional -lib path for euc (e.g., eu.a)")
     parser.add_argument("--extra-cflags", default=None, help="Optional -extra-cflags value for euc")

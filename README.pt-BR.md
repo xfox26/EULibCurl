@@ -1,8 +1,8 @@
 > 🌐 [English](README.md) | **Português (BR)**
 
-# EULibCurl — libcurl para Threaded Euphoria
+# EULibCurl — libcurl para Euphoria MT
 
-Extensão oficial de rede **libcurl** para o **[Threaded Euphoria](https://github.com/xfox26/threaded_euphoria)** (32-bit e 64-bit, Linux e Windows), projetada para multithreading nativo 1:1 com carregamento zero-config no padrão do Bundle.
+Extensão oficial de rede **libcurl** para o **[Euphoria MT](https://github.com/xfox26/EuphoriaMT)** (32-bit e 64-bit, Linux e Windows), projetada para multithreading nativo 1:1 com carregamento zero-config no padrão do Bundle.
 
 - **Plataformas-alvo:** `linux-x64`, `linux-x86`, `linux-arm64`, `linux-arm`, `windows-x64`, `windows-x86`
 - **Escopo v1 do Bundle:** HTTP/1.1, HTTP/2, TLS (OpenSSL 3.x), zlib e `cacert.pem` (HTTP/3 adiado para v1.1+)
@@ -34,7 +34,7 @@ Extensão oficial de rede **libcurl** para o **[Threaded Euphoria](https://githu
 
 ## Estrutura do Repositório
 
-Segue o layout oficial do ecossistema Threaded Euphoria (`SPEC_BUNDLE.md`):
+Segue o layout oficial do ecossistema Euphoria MT (`SPEC_BUNDLE.md`):
 
 ```text
 EULibCurl/
@@ -79,7 +79,7 @@ EULibCurl/
 
 ## Requisitos e Uso Rápido
 
-1. **Threaded Euphoria** (`v4.2.0+`, 32-bit ou 64-bit).
+1. **Euphoria MT** (`v4.2.0+`, 32-bit ou 64-bit).
 2. **Executar direto do clone:**
    ```bash
    git clone https://github.com/xfox26/EULibCurl.git

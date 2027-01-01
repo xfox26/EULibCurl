@@ -1,4 +1,4 @@
-# Threaded Euphoria runtime / test artifacts
+# Euphoria MT runtime / test artifacts
 ex.err
 unittest.log
 *.il

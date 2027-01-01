@@ -1,6 +1,6 @@
 -- =============================================================================
 -- euLibCurlAsync.ew - Non-blocking async HTTP/download sub-library
---                     for Threaded Euphoria built on libcurl curl_multi
+--                     for Euphoria MT built on libcurl curl_multi
 --
 -- Dispatches downloads and HTTP requests (GET, POST, PUT, PATCH, DELETE,
 -- HEAD, multipart/form-data) into memory or directly to disk without blocking

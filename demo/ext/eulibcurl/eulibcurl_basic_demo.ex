@@ -1,5 +1,5 @@
 -- =============================================================================
--- eulibcurl_basic_demo.ex - Synchronous EULibCurl demo (Threaded Euphoria)
+-- eulibcurl_basic_demo.ex - Synchronous EULibCurl demo (Euphoria MT)
 --
 -- Usage:
 --   eui demo/ext/eulibcurl/eulibcurl_basic_demo.ex [URL]

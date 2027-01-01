@@ -1,5 +1,5 @@
 -- =============================================================================
--- euLibCurl.ew - Complete libcurl wrapper for Threaded Euphoria
+-- euLibCurl.ew - Complete libcurl wrapper for Euphoria MT
 --
 -- Covers 100% of all 96 exported functions in libcurl (v8.x), with proper
 -- Windows cdecl callbacks, thread-safe global init/cleanup guards,

@@ -1,9 +1,9 @@
 # AGENTS.md — `EULibCurl`
 
 ## Project Overview
-- **Package:** `EULibCurl` (Bundle prefix `eu-libcurl`, module path `include/ext/eulibcurl/`) — official extension for the **Threaded Euphoria Bundle**
+- **Package:** `EULibCurl` (Bundle prefix `eu-libcurl`, module path `include/ext/eulibcurl/`) — official extension for the **Euphoria MT Bundle**
 - **Current Base Commit:** `3a6332d` (vanilla OpenEuphoria 4.1+ wrapper covering `libcurl 8.15.0_5`, 96 exports / 107 public routines, `euLibCurlAsync.ew` `curl_multi`, bundled Windows `bin/libcurl-x{32,64}.dll`, `tests/run_tests.py`)
-- **Objective:** Adapt the existing wrapper to **Threaded Euphoria** native 1:1 OS threads, add a simple Layer 1 (`http_*`) API + native multithreaded `euLibCurlThreaded.ew`, migrate to the `SPEC_BUNDLE.md` layout, and add 6-arch CI/CD releases.
+- **Objective:** Adapt the existing wrapper to **Euphoria MT** native 1:1 OS threads, add a simple Layer 1 (`http_*`) API + native multithreaded `euLibCurlThreaded.ew`, migrate to the `SPEC_BUNDLE.md` layout, and add 6-arch CI/CD releases.
 - **v1 Scope:** `libcurl` with **HTTP/1.1 + HTTP/2 + TLS (OpenSSL 3.x) + zlib + `cacert.pem`** (defer HTTP/3 `ngtcp2`/`nghttp3` to v1.1+, `[RISK-010]`).
 - **Targets:** `linux-x64`, `linux-x86`, `linux-arm64`, `linux-arm`, `windows-x64`, `windows-x86`
 
@@ -34,6 +34,6 @@ Before starting any phase, read `/home/doug/eu-ecosystem/`:
   - Never share a `CURL*` or `CURLM*` handle concurrently across threads.
 - **Progress throttle (`[RISK-011]`):** cap `progress_chan` sends to ~1 per 100 ms (always guaranteeing 0% and 100%).
 - Keep `euLibCurlAsync.ew` working for single-thread/cooperative usage.
-- Note: `threaded_euphoria/bundle.json` update is **deferred** until all 6 extensions are released.
+- Note: `EuphoriaMT/bundle.json` update is **deferred** until all 6 extensions are released.
 - Include `docs/ext/eulibcurl/` and `THIRD_PARTY_NOTICES.txt` in all 6 release archives per `SPEC_BUNDLE.md`.
 - Update `/home/doug/eu-ecosystem/STATUS.md`, `ECOSYSTEM_STATE.json`, and `BUGS_AND_RISKS.md` after each milestone.

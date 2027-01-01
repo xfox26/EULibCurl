@@ -1,6 +1,6 @@
 # EULibCurl Demos
 
-Runnable examples for the **EULibCurl** extension of **Threaded Euphoria**.
+Runnable examples for the **EULibCurl** extension of **Euphoria MT**.
 
 Run any demo directly from the repository root (the root `eu.cfg` sets `-i include`):
 

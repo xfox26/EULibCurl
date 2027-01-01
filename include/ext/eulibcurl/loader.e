@@ -1,4 +1,4 @@
--- Canonical shared-library loader for EULibCurl (Threaded Euphoria extension).
+-- Canonical shared-library loader for EULibCurl (Euphoria MT extension).
 -- Based on eu-ecosystem/LOADER_TEMPLATE.e.
 --
 -- Search order:

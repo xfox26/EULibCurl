@@ -1,5 +1,5 @@
 -- =============================================================================
--- curl_constants.e - Complete libcurl 8.15.0 constants for Threaded Euphoria
+-- curl_constants.e - Complete libcurl 8.15.0 constants for Euphoria MT
 --
 -- Generated and verified directly from official libcurl 8.15.0_5 headers
 -- and cross-checked against the live curl_easy_option_next() table.

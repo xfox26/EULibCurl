@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Build self-contained libcurl (HTTP/1.1 + HTTP/2 + OpenSSL 3.x + zlib + WebSockets)
-# for one of the 6 canonical Threaded Euphoria architectures:
+# for one of the 6 canonical Euphoria MT architectures:
 #   linux-x64, linux-x86, linux-arm64, linux-arm, windows-x64, windows-x86
 #
 # Output:

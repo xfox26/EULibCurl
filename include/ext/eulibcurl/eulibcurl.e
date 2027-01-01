@@ -1,5 +1,5 @@
 -- =============================================================================
--- eulibcurl.e - Official entry point for the EULibCurl Threaded Euphoria extension
+-- eulibcurl.e - Official entry point for the EULibCurl Euphoria MT extension
 -- =============================================================================
 
 --**

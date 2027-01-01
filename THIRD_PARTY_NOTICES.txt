@@ -3,7 +3,7 @@ THIRD-PARTY SOFTWARE NOTICES AND INFORMATION
 
 EULibCurl packages self-contained **libcurl** binaries (HTTP/1.1 + HTTP/2 +
 OpenSSL 3.x + zlib + WebSockets) and Mozilla CA certificates (`cacert.pem`)
-for the Threaded Euphoria Bundle.
+for the Euphoria MT Bundle.
 
 1. curl / libcurl 8.15.0 (curl License - MIT/X derivative)
    https://curl.se/docs/copyright.html

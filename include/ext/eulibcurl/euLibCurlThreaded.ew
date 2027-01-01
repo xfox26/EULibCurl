@@ -1,5 +1,5 @@
 -- =============================================================================
--- euLibCurlThreaded.ew - Native OS-thread HTTP worker pools for Threaded Euphoria
+-- euLibCurlThreaded.ew - Native OS-thread HTTP worker pools for Euphoria MT
 --
 -- Runs parallel HTTP GET, generic requests, and lazy-created disk downloads
 -- across real 1:1 OS threads via `std/thread.e`, with:
